@@ -241,6 +241,21 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
   border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; padding: 10px;
 }
 
+.positions { margin: 4px 0 10px 48px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.pos-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pos-row .title { font-weight: 500; }
+.pos-row .sub { font-size: 12px; color: var(--text-2); }
+.pos-row .right { text-align: right; }
+.positions .form { margin-top: 12px; }
+.hits {
+  position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  max-height: 260px; overflow-y: auto; color: var(--text); font-size: 13px;
+}
+.hits li { padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.hits li:hover { background: var(--surface-2); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; font-size: 12px; }
+
 .empty { text-align: center; padding: 32px; color: var(--text-2); }
 
 @media (max-width: 960px) {
@@ -263,6 +278,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
   .hero-value { font-size: 30px; }
   .card { padding: 16px; }
   .hide-sm { display: none; }
+  .positions { margin-left: 0; }
   .topbar h1 { font-size: 20px; }
   .sync-label { display: none; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }

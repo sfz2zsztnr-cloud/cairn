@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ACCOUNT_KIND_LABELS, ASSET_CLASSES, ASSET_CLASS_LABELS, type Account, type AccountKind, type AssetClass } from "../../shared/types.ts";
+import { ACCOUNT_KIND_LABELS, ASSET_CLASSES, ASSET_CLASS_LABELS, SECURITIES_KINDS, type Account, type AccountKind, type AssetClass } from "../../shared/types.ts";
+import { PositionsEditor } from "../components/PositionsEditor.tsx";
 import { assetClassOf, totals } from "../../shared/portfolio.ts";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { api } from "../api.ts";
@@ -12,6 +13,7 @@ const GROUP_LABEL = (g: Group) => (g === "loan" ? "Dettes" : ASSET_CLASS_LABELS[
 
 export function Accounts() {
   const { data, refresh } = usePortfolio();
+  const [open, setOpen] = useState<string>();
   const accounts = data!.accounts;
   const t = totals(accounts);
   const groups: Group[] = [...ASSET_CLASSES, "loan"];
@@ -32,11 +34,17 @@ export function Accounts() {
                 <b><Amount value={sum} format={fmt.eur} /></b>
               </div>
               {list.map((a) => (
+                <div key={a.id}>
                 <AccountRow
-                  key={a.id}
                   account={a}
                   total={g === "loan" ? undefined : t.assets}
                   actions={a.source === "manual" ? (
+                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                    {SECURITIES_KINDS.includes(a.kind) && (
+                      <button className="link-btn" onClick={() => setOpen(open === a.id ? undefined : a.id)}>
+                        {open === a.id ? "Fermer" : `Lignes (${a.positions?.length ?? 0})`}
+                      </button>
+                    )}
                     <button
                       className="btn btn-ghost btn-danger small"
                       style={{ padding: "0 4px" }}
@@ -47,24 +55,27 @@ export function Accounts() {
                     >
                       Supprimer
                     </button>
+                    </div>
                   ) : null}
                 />
+                {open === a.id && <PositionsEditor account={a} onChange={() => refresh(true)} />}
+                </div>
               ))}
             </div>
           );
         })}
       </section>
-      <ManualAssetForm onAdded={() => refresh(true)} />
+      <ManualAssetForm onAdded={async (a) => { await refresh(true); if (SECURITIES_KINDS.includes(a.kind)) setOpen(a.id); }} />
     </div>
   );
 }
 
-const MANUAL_KINDS: AccountKind[] = ["real_estate", "savings", "pea", "cto", "per", "life_insurance", "crypto_wallet", "loan", "other"];
+const MANUAL_KINDS: AccountKind[] = ["pea", "cto", "per", "life_insurance", "real_estate", "savings", "crypto_wallet", "loan", "other"];
 
-export function ManualAssetForm({ onAdded }: { onAdded: () => void }) {
+export function ManualAssetForm({ onAdded }: { onAdded: (a: Account) => void }) {
   const [name, setName] = useState("");
   const [institution, setInstitution] = useState("");
-  const [kind, setKind] = useState<AccountKind>("real_estate");
+  const [kind, setKind] = useState<AccountKind>("pea");
   const [balance, setBalance] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -73,7 +84,7 @@ export function ManualAssetForm({ onAdded }: { onAdded: () => void }) {
     <section className="card">
       <h2>Ajouter un bien ou un compte manuellement</h2>
       <p className="muted small" style={{ marginTop: -8 }}>
-        Pour ce qu'aucun connecteur ne couvre : bien immobilier, PEA chez un courtier non compatible DSP2, prêt familial…
+        Pour ce qu'aucun connecteur ne couvre : PEA ou compte-titres (Bourse Direct…), bien immobilier, prêt… Pour un PEA, vous ajoutez ensuite vos lignes une fois : les cours se mettent à jour seuls.
       </p>
       <form
         className="form"
@@ -81,9 +92,9 @@ export function ManualAssetForm({ onAdded }: { onAdded: () => void }) {
           e.preventDefault();
           setBusy(true);
           try {
-            await api.addManual({ name, institution, kind, balance: Number(balance.replace(/\s/g, "").replace(",", ".")) });
+            const a = await api.addManual({ name, institution, kind, balance: Number(balance.replace(/\s/g, "").replace(",", ".") || 0) });
             setName(""); setInstitution(""); setBalance(""); setError(undefined);
-            onAdded();
+            onAdded(a);
           } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
           } finally {
@@ -91,14 +102,14 @@ export function ManualAssetForm({ onAdded }: { onAdded: () => void }) {
           }
         }}
       >
-        <label className="field">Nom<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Appartement Paris 11e" required /></label>
+        <label className="field">Nom<input value={name} onChange={(e) => setName(e.target.value)} placeholder={SECURITIES_KINDS.includes(kind) ? "PEA" : "Appartement Paris 11e"} required /></label>
         <label className="field">Établissement<input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Facultatif" /></label>
         <label className="field">Type
           <select value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
             {MANUAL_KINDS.map((k) => <option key={k} value={k}>{ACCOUNT_KIND_LABELS[k]}</option>)}
           </select>
         </label>
-        <label className="field">{kind === "loan" ? "Capital restant dû (€)" : "Valeur (€)"}<input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="250 000" required /></label>
+        <label className="field">{kind === "loan" ? "Capital restant dû (€)" : SECURITIES_KINDS.includes(kind) ? "Espèces sur le compte (€)" : "Valeur (€)"}<input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder={SECURITIES_KINDS.includes(kind) ? "0" : "250 000"} required={!SECURITIES_KINDS.includes(kind)} /></label>
         <button className="btn btn-primary" disabled={busy}>Ajouter</button>
       </form>
       {error && <p className="error">{error}</p>}

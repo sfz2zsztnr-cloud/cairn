@@ -47,7 +47,9 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
 
 /** Une ligne d'un compte d'investissement (action, ETF, fonds, crypto…). */
 export interface Position {
+  /** Ticker Yahoo Finance pour les titres cotés (ex. CW8.PA), symbole crypto sinon. */
   symbol: string;
+  isin?: string;
   name: string;
   quantity: number;
   /** Prix de revient unitaire, si connu. */
@@ -69,7 +71,27 @@ export interface Account {
   balance: number;
   currency: "EUR";
   positions?: Position[];
+  /** Espèces d'un compte titres saisi à la main (le solde = espèces + lignes). */
+  cash?: number;
   updatedAt: string;
+}
+
+/** Types de comptes saisis à la main qui peuvent contenir des lignes cotées. */
+export const SECURITIES_KINDS: AccountKind[] = ["pea", "cto", "per", "life_insurance"];
+
+export interface SecurityHit {
+  symbol: string;
+  name: string;
+  exchange: string;
+  type: string;
+}
+
+export interface PositionInput {
+  symbol: string;
+  name: string;
+  isin?: string;
+  quantity: number;
+  unitCost?: number;
 }
 
 export interface Snapshot {

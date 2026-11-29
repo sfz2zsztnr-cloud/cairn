@@ -7,15 +7,16 @@ import { PortfolioService } from "./services/portfolioService.ts";
 import { EnableBankingProvider } from "./providers/enableBanking.ts";
 import { KrakenProvider } from "./providers/kraken.ts";
 import { BinanceProvider } from "./providers/binance.ts";
-import { ManualProvider, validateManualInput } from "./providers/manual.ts";
+import { ManualProvider, validateManualInput, validatePositionInput } from "./providers/manual.ts";
+import { searchSecurities } from "./services/quotes.ts";
 
 /**
  * L'API, indépendante de l'hébergement : la même app tourne sous Node (ordinateur)
  * et sous Cloudflare Workers (en ligne, gratuit).
  */
-export function createApp(cfg: Config, store: Store) {
+export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string) => Promise<number> } = {}) {
   const bank = new EnableBankingProvider(cfg.enableBanking, store);
-  const manual = new ManualProvider(store);
+  const manual = new ManualProvider(store, deps.quote);
   const providers = [bank, new KrakenProvider(cfg.kraken), new BinanceProvider(cfg.binance), manual];
   const portfolio = new PortfolioService(providers, store, cfg.demoMode);
 
@@ -49,6 +50,22 @@ export function createApp(cfg: Config, store: Store) {
     await manual.remove(c.req.param("id"));
     portfolio.invalidate();
     return c.body(null, 204);
+  });
+
+  // --- Lignes des comptes titres saisis à la main ----------------------------
+  app.get("/api/securities/search", async (c) => {
+    const q = (c.req.query("q") ?? "").trim();
+    return c.json(q.length < 2 ? [] : await searchSecurities(q.slice(0, 40)));
+  });
+  app.put("/api/manual-assets/:id/positions", async (c) => {
+    const a = await manual.upsertPosition(c.req.param("id"), validatePositionInput(await c.req.json()));
+    portfolio.invalidate();
+    return a ? c.json(a) : c.json({ error: "Introuvable" }, 404);
+  });
+  app.delete("/api/manual-assets/:id/positions/:symbol", async (c) => {
+    const a = await manual.removePosition(c.req.param("id"), c.req.param("symbol"));
+    portfolio.invalidate();
+    return a ? c.json(a) : c.json({ error: "Introuvable" }, 404);
   });
 
   // --- Banques (DSP2) --------------------------------------------------------

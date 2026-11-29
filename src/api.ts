@@ -1,4 +1,4 @@
-import type { Account, ManualAssetInput, PortfolioResponse } from "../shared/types.ts";
+import type { Account, ManualAssetInput, PortfolioResponse, PositionInput, SecurityHit } from "../shared/types.ts";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -31,6 +31,11 @@ export const api = {
     request<Account>("/api/manual-assets", { method: "POST", body: JSON.stringify(i) }),
   updateManual: (id: string, i: ManualAssetInput) =>
     request<Account>(`/api/manual-assets/${id}`, { method: "PUT", body: JSON.stringify(i) }),
+  searchSecurities: (q: string) => request<SecurityHit[]>(`/api/securities/search?q=${encodeURIComponent(q)}`),
+  upsertPosition: (id: string, p: PositionInput) =>
+    request<Account>(`/api/manual-assets/${id}/positions`, { method: "PUT", body: JSON.stringify(p) }),
+  removePosition: (id: string, symbol: string) =>
+    request<Account>(`/api/manual-assets/${id}/positions/${encodeURIComponent(symbol)}`, { method: "DELETE" }),
   removeManual: (id: string) => request<void>(`/api/manual-assets/${id}`, { method: "DELETE" }),
   banks: (country: string) =>
     request<{ name: string; country: string; logo?: string }[]>(`/api/banks?country=${country}`),
