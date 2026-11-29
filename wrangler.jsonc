@@ -4,6 +4,8 @@
   "name": "cairn",
   "main": "server/worker.ts",
   "compatibility_date": "2026-11-01",
+  // Conserve les variables réglées dans le tableau de bord Cloudflare à chaque déploiement.
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
