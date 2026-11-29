@@ -58,9 +58,9 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
         <button className="btn icon-btn" onClick={toggle} title={hidden ? "Afficher les montants" : "Masquer les montants"} aria-label={hidden ? "Afficher les montants" : "Masquer les montants"}>
           {hidden ? <Icon.eyeOff /> : <Icon.eye />}
         </button>
-        <button className="btn" onClick={() => refresh(true)} disabled={syncing}>
+        <button className="btn" onClick={() => refresh(true)} disabled={syncing} aria-label="Synchroniser" title="Synchroniser">
           <span style={{ width: 16, height: 16, display: "inline-flex" }}><Icon.refresh /></span>
-          {syncing ? "Synchronisation…" : "Synchroniser"}
+          <span className="sync-label">{syncing ? "Synchronisation…" : "Synchroniser"}</span>
         </button>
       </div>
       {data?.demo && (

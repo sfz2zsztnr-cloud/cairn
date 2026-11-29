@@ -7,6 +7,7 @@ import { EnableBankingProvider } from "./providers/enableBanking.ts";
 import { KrakenProvider } from "./providers/kraken.ts";
 import { BinanceProvider } from "./providers/binance.ts";
 import { ManualProvider, validateManualInput } from "./providers/manual.ts";
+import { installAuth } from "./auth.ts";
 
 export function createApp(cfg = config) {
   const store = new JsonStore(cfg.dataDir);
@@ -19,6 +20,7 @@ export function createApp(cfg = config) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   app.disable("x-powered-by");
+  installAuth(app, store, cfg.accessCode);
 
   const wrap =
     (fn: (req: Request, res: Response) => Promise<unknown>) =>

@@ -5,6 +5,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
+  if (res.status === 401 && !path.startsWith("/api/auth/")) {
+    window.dispatchEvent(new Event("cairn:unauthorized"));
+  }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
@@ -19,6 +22,9 @@ export interface BankSessionSummary {
 }
 
 export const api = {
+  authStatus: () => request<{ required: boolean; authenticated: boolean }>("/api/auth/status"),
+  login: (code: string) => request<{ ok: true }>("/api/auth/login", { method: "POST", body: JSON.stringify({ code }) }),
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   portfolio: () => request<PortfolioResponse>("/api/portfolio"),
   sync: () => request<PortfolioResponse>("/api/sync", { method: "POST" }),
   addManual: (i: ManualAssetInput) =>

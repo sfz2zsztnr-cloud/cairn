@@ -23,6 +23,23 @@ npm install
 npm run dev        # API sur :3001, interface sur http://localhost:5173
 ```
 
+### Sur votre téléphone
+
+```bash
+npm run mobile
+```
+
+L'ordinateur affiche une adresse, un **QR code** et un **code d'accès à 6 chiffres**.
+Le téléphone doit être sur le même Wi-Fi : scannez le QR code, saisissez le code, puis
+ajoutez l'app à l'écran d'accueil (iPhone : Safari → Partager → « Sur l'écran d'accueil » ;
+Android : Chrome → ⋮ → « Ajouter à l'écran d'accueil »). Elle s'ouvre alors en plein écran
+avec son icône. Le code reste le même d'un lancement à l'autre (`data/access-code.txt`,
+ou `ACCESS_CODE` dans `.env`) et le téléphone reste connecté 180 jours.
+
+Sécurité : en mode réseau, le serveur refuse de démarrer sans code d'accès, bloque 1 minute
+après 5 codes faux, et utilise un cookie HttpOnly/SameSite=Strict. L'ordinateur doit rester
+allumé avec la fenêtre ouverte. Ne redirigez pas ce port vers Internet depuis votre box.
+
 Sans configuration, l'app tourne en **mode démo** avec un patrimoine fictif et 3 ans d'historique.
 
 Pour vos vrais comptes : `cp .env.example .env`, remplissez ce qui vous concerne
@@ -40,7 +57,7 @@ npm run build && npm start   # version de production sur http://localhost:3001
   (Powens ou Bridge, offres payantes pour professionnels), saisissez-les manuellement.
 - L'historique réel commence au premier lancement (un point par jour de synchronisation).
 - Les comptes en devise étrangère sont affichés sans conversion.
-- Pas d'authentification : l'app est prévue pour tourner sur votre machine, pas sur Internet.
+- Le trafic sur le Wi-Fi local est en HTTP (non chiffré) : à n'utiliser que sur un réseau de confiance, pas un Wi-Fi public.
 
 ## Architecture
 

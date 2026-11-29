@@ -14,9 +14,11 @@ export interface StoreData {
   history: Snapshot[];
   manualAssets: Account[];
   bankSessions: BankSession[];
+  /** Sessions de connexion à l'app (hash SHA-256 du jeton, jamais le jeton lui-même). */
+  sessions: { hash: string; expiresAt: string }[];
 }
 
-const EMPTY: StoreData = { history: [], manualAssets: [], bankSessions: [] };
+const EMPTY: StoreData = { history: [], manualAssets: [], bankSessions: [], sessions: [] };
 
 /**
  * Stockage local dans un fichier JSON (lisible seulement par l'utilisateur système).

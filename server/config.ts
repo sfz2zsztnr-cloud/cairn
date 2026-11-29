@@ -8,6 +8,8 @@ export const config = {
   appUrl: env("APP_URL") ?? "http://localhost:5173",
   dataDir: env("DATA_DIR") ?? "data",
   demoMode: env("DEMO_MODE") === "true",
+  /** Code demandé à l'ouverture de l'app. Obligatoire dès qu'elle est accessible hors de l'ordinateur. */
+  accessCode: env("ACCESS_CODE"),
   enableBanking: {
     appId: env("ENABLEBANKING_APP_ID"),
     keyPath: env("ENABLEBANKING_KEY_PATH") ?? "data/enablebanking.pem",
