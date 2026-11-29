@@ -18,14 +18,14 @@ export function AccountRow({ account, total, actions }: { account: Account; tota
         </div>
         <div className="sub">
           {account.institution}
-          {account.source === "manual" ? " · saisi manuellement" : ""}
+          {account.source === "manual" && account.institution !== "Saisie manuelle" ? " · saisi manuellement" : ""}
         </div>
       </div>
       <div className="right">
         <div className="title"><Amount value={account.balance} format={fmt.eurCents} /></div>
         {total ? <div className="sub num">{fmt.share(Math.abs(account.balance) / total)}</div> : null}
-        {actions}
       </div>
+      {actions && <div style={{ gridColumn: "2 / -1" }}>{actions}</div>}
     </div>
   );
 }

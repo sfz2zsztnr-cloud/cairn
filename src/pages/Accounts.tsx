@@ -14,6 +14,8 @@ const GROUP_LABEL = (g: Group) => (g === "loan" ? "Dettes" : ASSET_CLASS_LABELS[
 export function Accounts() {
   const { data, refresh } = usePortfolio();
   const [open, setOpen] = useState<string>();
+  const [editing, setEditing] = useState<string>();
+  const [confirmDelete, setConfirmDelete] = useState<string>();
   const accounts = data!.accounts;
   const t = totals(accounts);
   const groups: Group[] = [...ASSET_CLASSES, "loan"];
@@ -39,26 +41,33 @@ export function Accounts() {
                   account={a}
                   total={g === "loan" ? undefined : t.assets}
                   actions={a.source === "manual" ? (
-                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                    <div className="row-actions">
+                    <button className="link-btn" onClick={() => { setEditing(editing === a.id ? undefined : a.id); setOpen(undefined); }}>
+                      {editing === a.id ? "Fermer" : "Modifier"}
+                    </button>
                     {SECURITIES_KINDS.includes(a.kind) && (
-                      <button className="link-btn" onClick={() => setOpen(open === a.id ? undefined : a.id)}>
+                      <button className="link-btn" onClick={() => { setOpen(open === a.id ? undefined : a.id); setEditing(undefined); }}>
                         {open === a.id ? "Fermer" : `Lignes (${a.positions?.length ?? 0})`}
                       </button>
                     )}
                     <button
-                      className="btn btn-ghost btn-danger small"
-                      style={{ padding: "0 4px" }}
+                      className="link-btn danger"
                       onClick={async () => {
+                        if (confirmDelete !== a.id) return setConfirmDelete(a.id);
                         await api.removeManual(a.id.replace(/^manual:/, ""));
+                        setConfirmDelete(undefined);
                         await refresh(true);
                       }}
                     >
-                      Supprimer
+                      {confirmDelete === a.id ? "Confirmer ?" : "Supprimer"}
                     </button>
                     </div>
                   ) : null}
                 />
                 {open === a.id && <PositionsEditor account={a} onChange={() => refresh(true)} />}
+                {editing === a.id && (
+                  <EditManualForm account={a} onSaved={async () => { setEditing(undefined); await refresh(true); }} />
+                )}
                 </div>
               ))}
             </div>
@@ -114,5 +123,42 @@ export function ManualAssetForm({ onAdded }: { onAdded: (a: Account) => void }) 
       </form>
       {error && <p className="error">{error}</p>}
     </section>
+  );
+}
+
+const parseAmount = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
+
+/** Modifier un compte saisi à la main : nom, établissement, et espèces (compte titres) ou valeur. */
+function EditManualForm({ account, onSaved }: { account: Account; onSaved: () => void }) {
+  const securities = SECURITIES_KINDS.includes(account.kind);
+  const initial = securities ? (account.cash ?? 0) : Math.abs(account.balance);
+  const [name, setName] = useState(account.name);
+  const [institution, setInstitution] = useState(account.institution === "Saisie manuelle" ? "" : account.institution);
+  const [amount, setAmount] = useState(String(initial).replace(".", ","));
+  const [error, setError] = useState<string>();
+  const label = account.kind === "loan" ? "Capital restant dû (€)" : securities ? "Espèces disponibles (€)" : "Valeur (€)";
+
+  return (
+    <form
+      className="positions form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const balance = parseAmount(amount);
+        if (!Number.isFinite(balance)) return setError("Montant invalide");
+        try {
+          await api.updateManual(account.id.replace(/^manual:/, ""), { name, institution, kind: account.kind, balance });
+          onSaved();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      }}
+    >
+      <label className="field">Nom<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+      <label className="field">Établissement<input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Facultatif" /></label>
+      <label className="field">{label}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></label>
+      <button className="btn btn-primary">Enregistrer</button>
+      {securities && <p className="muted small" style={{ gridColumn: "1 / -1", margin: 0 }}>La valeur du compte = espèces + lignes au cours du jour.</p>}
+      {error && <p className="error" style={{ gridColumn: "1 / -1" }}>{error}</p>}
+    </form>
   );
 }

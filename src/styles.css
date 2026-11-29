@@ -255,6 +255,8 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
 }
 .hits li { padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .hits li:hover { background: var(--surface-2); }
+.row-actions { display: flex; gap: 18px; justify-content: flex-start; margin-top: -2px; }
+.link-btn.danger { color: var(--bad); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; font-size: 12px; }
 
 .empty { text-align: center; padding: 32px; color: var(--text-2); }
