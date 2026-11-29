@@ -81,7 +81,7 @@ export function installAuth(app: Hono, store: Store, accessCode: string | undefi
   // (protégé par son propre « state » à usage unique).
   app.use("/api/*", async (c: Context, next: Next) => {
     const path = c.req.path;
-    if (path.startsWith("/api/auth/") || path === "/api/banks/callback") return next();
+    if (path.startsWith("/api/auth/") || path === "/api/banks/callback" || path === "/api/health") return next();
     if (await isAuthenticated(c)) return next();
     return c.json({ error: "Code d'accès requis" }, 401);
   });

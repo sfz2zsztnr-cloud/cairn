@@ -8,7 +8,7 @@ import { EnableBankingProvider } from "./providers/enableBanking.ts";
 import { KrakenProvider } from "./providers/kraken.ts";
 import { BinanceProvider } from "./providers/binance.ts";
 import { ManualProvider, validateManualInput, validatePositionInput } from "./providers/manual.ts";
-import { searchSecurities } from "./services/quotes.ts";
+import { eurQuote, searchSecurities } from "./services/quotes.ts";
 
 /**
  * L'API, indépendante de l'hébergement : la même app tourne sous Node (ordinateur)
@@ -31,6 +31,24 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
   });
 
   installAuth(app, store, cfg.accessCode, cfg.publicDeploy);
+
+  // Diagnostic public, sans donnée personnelle : la source de cours répond-elle depuis l'hébergeur ?
+  app.get("/api/health", async (c) => {
+    const check = async (fn: () => Promise<unknown>) => {
+      try {
+        await fn();
+        return "ok";
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e);
+      }
+    };
+    return c.json({
+      quote: await check(() => (deps.quote ?? eurQuote)("CW8.PA")),
+      search: await check(async () => {
+        if (!(await searchSecurities("CW8")).length) throw new Error("aucun résultat");
+      }),
+    });
+  });
 
   app.get("/api/portfolio", async (c) => c.json(await portfolio.get()));
   app.post("/api/sync", async (c) => c.json(await portfolio.get(true)));
