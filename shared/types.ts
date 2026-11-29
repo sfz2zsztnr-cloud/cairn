@@ -3,8 +3,10 @@ export const ASSET_CLASSES = [
   "cash",
   "stocks",
   "life_insurance",
-  "crypto",
+  "metals",
   "real_estate",
+  "valuables",
+  "crypto",
   "other",
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
@@ -15,6 +17,8 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   life_insurance: "Assurance-vie",
   crypto: "Crypto",
   real_estate: "Immobilier",
+  valuables: "Biens de valeur",
+  metals: "Or & métaux",
   other: "Autres",
 };
 
@@ -28,6 +32,13 @@ export type AccountKind =
   | "crypto_exchange"
   | "crypto_wallet"
   | "real_estate"
+  | "watch"
+  | "jewelry"
+  | "art"
+  | "wine"
+  | "vehicle"
+  | "collectible"
+  | "precious_metal"
   | "loan"
   | "other";
 
@@ -41,6 +52,13 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
   crypto_exchange: "Plateforme crypto",
   crypto_wallet: "Portefeuille crypto",
   real_estate: "Bien immobilier",
+  watch: "Montre",
+  jewelry: "Bijou",
+  art: "Œuvre d'art",
+  wine: "Vin & spiritueux",
+  vehicle: "Véhicule",
+  collectible: "Objet de collection",
+  precious_metal: "Or & métaux précieux",
   loan: "Crédit",
   other: "Autre",
 };
@@ -73,8 +91,36 @@ export interface Account {
   positions?: Position[];
   /** Espèces d'un compte titres saisi à la main (le solde = espèces + lignes). */
   cash?: number;
+  /** Bien de valeur : prix et date d'achat, pour afficher la plus-value. */
+  purchasePrice?: number;
+  purchaseDate?: string;
+  /** Marque, modèle, référence (montre, véhicule, œuvre…). */
+  details?: AssetDetails;
+  /** Or et métaux : valorisés automatiquement au cours du jour. */
+  metal?: MetalHolding;
   updatedAt: string;
 }
+
+export interface AssetDetails {
+  brand?: string;
+  model?: string;
+  reference?: string;
+  year?: string;
+}
+
+export const METALS = { gold: "Or", silver: "Argent" } as const;
+export type Metal = keyof typeof METALS;
+
+export interface MetalHolding {
+  metal: Metal;
+  /** Poids total en grammes. */
+  grams: number;
+  /** Titre (pureté) : 0,999 pour un lingot, 0,900 pour un Napoléon… */
+  purity: number;
+}
+
+/** Biens physiques dont on suit la valeur estimée et le prix d'achat. */
+export const VALUABLE_KINDS: AccountKind[] = ["watch", "jewelry", "art", "wine", "vehicle", "collectible"];
 
 /** Types de comptes saisis à la main qui peuvent contenir des lignes cotées. */
 export const SECURITIES_KINDS: AccountKind[] = ["pea", "cto", "per", "life_insurance"];
@@ -122,5 +168,10 @@ export interface ManualAssetInput {
   name: string;
   institution?: string;
   kind: AccountKind;
+  /** Valeur, espèces (compte titres) ou capital restant dû (crédit). Ignoré pour l'or. */
   balance: number;
+  purchasePrice?: number;
+  purchaseDate?: string;
+  details?: AssetDetails;
+  metal?: MetalHolding;
 }

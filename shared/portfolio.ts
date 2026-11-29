@@ -16,6 +16,13 @@ const KIND_TO_CLASS: Record<AccountKind, AssetClass> = {
   crypto_exchange: "crypto",
   crypto_wallet: "crypto",
   real_estate: "real_estate",
+  watch: "valuables",
+  jewelry: "valuables",
+  art: "valuables",
+  wine: "valuables",
+  vehicle: "valuables",
+  collectible: "valuables",
+  precious_metal: "metals",
   loan: "other",
   other: "other",
 };
@@ -67,20 +74,28 @@ export function snapshotOf(accounts: Account[], date: string): Snapshot {
 }
 
 export function netOf(s: Snapshot): number {
-  return ASSET_CLASSES.reduce((sum, c) => sum + s.byClass[c], 0) - s.liabilities;
+  return ASSET_CLASSES.reduce((sum, c) => sum + (s.byClass[c] ?? 0), 0) - s.liabilities;
 }
 
-/** Plus-value latente d'un ensemble de comptes, sur les lignes dont le prix de revient est connu. */
+/**
+ * Plus-value latente : lignes dont le prix de revient est connu, et biens
+ * (montres, or, immobilier…) dont le prix d'achat est renseigné.
+ */
 export function unrealizedGain(accounts: Account[]): { gain: number; cost: number } {
   let gain = 0;
   let cost = 0;
-  for (const a of accounts)
+  for (const a of accounts) {
+    if (a.purchasePrice !== undefined && !a.positions?.length && a.kind !== "loan") {
+      cost += a.purchasePrice;
+      gain += a.balance - a.purchasePrice;
+    }
     for (const p of a.positions ?? []) {
       if (p.unitCost === undefined) continue;
       const c = p.unitCost * p.quantity;
       cost += c;
       gain += p.value - c;
     }
+  }
   return { gain, cost };
 }
 

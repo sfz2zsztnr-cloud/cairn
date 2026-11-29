@@ -34,7 +34,7 @@ export function Dashboard() {
 
   return (
     <div className="grid">
-      <section className="card">
+      <section className="card hero-card">
         <div className="card-head">
           <div>
             <div className="hero-label">Patrimoine net</div>

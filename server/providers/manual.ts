@@ -1,6 +1,9 @@
 import {
   ACCOUNT_KIND_LABELS,
+  METALS,
   SECURITIES_KINDS,
+  type AssetDetails,
+  type MetalHolding,
   type Account,
   type AccountKind,
   type ManualAssetInput,
@@ -43,6 +46,11 @@ export class ManualProvider implements AccountProvider {
   }
 
   private async revalue(a: Account): Promise<Account> {
+    if (a.metal) {
+      const perGram = await this.metalPricePerGram(a.metal.metal).catch(() => undefined);
+      if (perGram === undefined) return a; // garde la dernière valeur connue
+      return { ...a, balance: round2(a.metal.grams * a.metal.purity * perGram), updatedAt: new Date().toISOString() };
+    }
     if (!a.positions?.length) return a;
     const positions: Position[] = await Promise.all(
       a.positions.map(async (p) => {
@@ -54,8 +62,14 @@ export class ManualProvider implements AccountProvider {
     return { ...a, positions, balance: (a.cash ?? 0) + invested, updatedAt: new Date().toISOString() };
   }
 
+  /** Cours au comptant en EUR par gramme de métal pur (contrats à terme COMEX, en USD l'once). */
+  private async metalPricePerGram(metal: MetalHolding["metal"]): Promise<number> {
+    const perOunce = await this.quote(metal === "gold" ? "GC=F" : "SI=F");
+    return perOunce / 31.1034768;
+  }
+
   async add(input: ManualAssetInput): Promise<Account> {
-    const account = toAccount(crypto.randomUUID(), input);
+    const account = await this.revalue(toAccount(crypto.randomUUID(), input));
     await this.store.update((d) => {
       d.manualAssets.push(account);
     });
@@ -63,10 +77,13 @@ export class ManualProvider implements AccountProvider {
   }
 
   async update(id: string, input: ManualAssetInput): Promise<Account | undefined> {
-    return this.mutate(id, (a) => {
+    const updated = await this.mutate(id, (a) => {
       const next = toAccount(id, input);
       return holdsSecurities(next.kind) ? recompute({ ...next, positions: a.positions }) : next;
     });
+    if (!updated?.metal) return updated;
+    const valued = await this.revalue(updated);
+    return this.mutate(id, () => valued);
   }
 
   async remove(id: string) {
@@ -118,12 +135,48 @@ function recompute(a: Account): Account {
   return { ...a, balance: (a.cash ?? 0) + invested, updatedAt: new Date().toISOString() };
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const text = (v: unknown, max = 80) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+const positive = (v: unknown, label: string) => {
+  if (v === undefined || v === null || v === "") return undefined;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`${label} invalide`);
+  return v;
+};
+
 export function validateManualInput(body: unknown): ManualAssetInput {
   const b = body as Partial<ManualAssetInput>;
   if (!b || typeof b.name !== "string" || !b.name.trim()) throw new Error("Nom requis");
-  if (typeof b.balance !== "number" || !Number.isFinite(b.balance)) throw new Error("Montant invalide");
   if (typeof b.kind !== "string" || !(b.kind in ACCOUNT_KIND_LABELS)) throw new Error("Type invalide");
-  return { name: b.name.trim().slice(0, 80), institution: b.institution?.slice(0, 80), kind: b.kind as AccountKind, balance: b.balance };
+  const kind = b.kind as AccountKind;
+
+  let metal: MetalHolding | undefined;
+  if (kind === "precious_metal") {
+    const m = b.metal as Partial<MetalHolding> | undefined;
+    if (!m || !(String(m.metal) in METALS)) throw new Error("Métal invalide");
+    if (typeof m.grams !== "number" || !(m.grams > 0)) throw new Error("Poids invalide");
+    if (typeof m.purity !== "number" || !(m.purity > 0 && m.purity <= 1)) throw new Error("Titre invalide");
+    metal = { metal: m.metal as MetalHolding["metal"], grams: m.grams, purity: m.purity };
+  } else if (typeof b.balance !== "number" || !Number.isFinite(b.balance)) {
+    throw new Error("Montant invalide");
+  }
+
+  const d = (b.details ?? {}) as AssetDetails;
+  const details: AssetDetails = {
+    brand: text(d.brand, 40), model: text(d.model, 60), reference: text(d.reference, 40), year: text(d.year, 4),
+  };
+  const purchaseDate = text(b.purchaseDate, 10);
+  if (purchaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate)) throw new Error("Date d'achat invalide");
+
+  return {
+    name: b.name.trim().slice(0, 80),
+    institution: text(b.institution),
+    kind,
+    balance: typeof b.balance === "number" && Number.isFinite(b.balance) ? b.balance : 0,
+    purchasePrice: positive(b.purchasePrice, "Prix d'achat"),
+    purchaseDate,
+    details: Object.values(details).some(Boolean) ? details : undefined,
+    metal,
+  };
 }
 
 export function validatePositionInput(body: unknown): PositionInput {
@@ -148,8 +201,13 @@ function toAccount(id: string, i: ManualAssetInput): Account {
     institution: i.institution?.trim() || "Saisie manuelle",
     name: i.name,
     kind: i.kind,
-    balance: i.kind === "loan" ? -Math.abs(i.balance) : i.balance,
+    // L'or est valorisé au cours ; en attendant le premier cours, on part du prix d'achat.
+    balance: i.kind === "loan" ? -Math.abs(i.balance) : i.metal ? (i.purchasePrice ?? 0) : i.balance,
     ...(securities ? { cash: i.balance, positions: [] } : {}),
+    ...(i.purchasePrice !== undefined ? { purchasePrice: i.purchasePrice } : {}),
+    ...(i.purchaseDate ? { purchaseDate: i.purchaseDate } : {}),
+    ...(i.details ? { details: i.details } : {}),
+    ...(i.metal ? { metal: i.metal } : {}),
     currency: "EUR",
     updatedAt: new Date().toISOString(),
   };

@@ -67,6 +67,15 @@ export function demoAccounts(): Account[] {
         pos("SOL", "Solana", 18, 64, 148.2, "crypto"),
       ],
     }),
+    plain({
+      id: "demo:montre", source: "demo", institution: "Collection", name: "Rolex Submariner Date", kind: "watch",
+      balance: 13_900, purchasePrice: 10_250, purchaseDate: "2021-06-12",
+      details: { brand: "Rolex", model: "Submariner Date", reference: "126610LN" },
+    }),
+    plain({
+      id: "demo:or", source: "demo", institution: "Coffre", name: "10 Napoléons 20 F", kind: "precious_metal",
+      balance: 5_420, purchasePrice: 3_900, metal: { metal: "gold", grams: 64.5, purity: 0.9 },
+    }),
     plain({ id: "demo:appart", source: "demo", institution: "Bien immobilier", name: "Appartement Lyon 3e", kind: "real_estate", balance: 248_000 }),
     plain({ id: "demo:pret", source: "demo", institution: "Banque Démo", name: "Prêt immobilier", kind: "loan", balance: -161_430 }),
   ];
@@ -82,9 +91,11 @@ function rng(seed: number) {
 
 const VOLATILITY: Record<(typeof ASSET_CLASSES)[number], number> = {
   cash: 0.01, stocks: 0.025, life_insurance: 0.003, crypto: 0.08, real_estate: 0.004, other: 0.01,
+  metals: 0.02, valuables: 0.01,
 };
 const WEEKLY_DRIFT: Record<(typeof ASSET_CLASSES)[number], number> = {
   cash: 0.003, stocks: 0.0025, life_insurance: 0.0006, crypto: 0.006, real_estate: 0.0006, other: 0,
+  metals: 0.002, valuables: 0.001,
 };
 
 /** Historique hebdomadaire sur 3 ans, qui aboutit exactement aux soldes actuels. */

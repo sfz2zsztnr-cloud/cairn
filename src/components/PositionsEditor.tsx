@@ -17,7 +17,6 @@ export function PositionsEditor({ account, onChange }: { account: Account; onCha
   const [unitCost, setUnitCost] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [cash, setCash] = useState(String(account.cash ?? 0).replace(".", ","));
 
   useEffect(() => {
     setSearched(false);
@@ -62,23 +61,6 @@ export function PositionsEditor({ account, onChange }: { account: Account; onCha
         </p>
       )}
 
-      <form
-        className="cash-row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          try {
-            await api.updateManual(id, { name: account.name, institution: account.institution, kind: account.kind, balance: num(cash) || 0 });
-            onChange();
-          } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
-          }
-        }}
-      >
-        <label className="field" style={{ flex: 1 }}>Espèces disponibles (€)
-          <input inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} />
-        </label>
-        <button className="btn">Enregistrer</button>
-      </form>
 
       <form
         className="form"

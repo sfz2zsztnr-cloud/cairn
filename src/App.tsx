@@ -8,15 +8,19 @@ import { Investments } from "./pages/Investments.tsx";
 import { Connections } from "./pages/Connections.tsx";
 import { fmt } from "./format.ts";
 import type { ReactNode } from "react";
+import { useUi } from "./ui.tsx";
+import { AddAssetSheet } from "./components/AddAssetSheet.tsx";
+import { AccountSheet } from "./components/AccountSheet.tsx";
 
 const NAV = [
-  { to: "/", label: "Synthèse", icon: Icon.home, end: true },
-  { to: "/comptes", label: "Comptes", icon: Icon.wallet },
-  { to: "/investissements", label: "Investissements", icon: Icon.chart },
-  { to: "/connexions", label: "Connexions", icon: Icon.link },
+  { to: "/", label: "Synthèse", short: "Synthèse", icon: Icon.home, end: true },
+  { to: "/comptes", label: "Comptes", short: "Comptes", icon: Icon.wallet },
+  { to: "/investissements", label: "Investissements", short: "Placements", icon: Icon.chart },
+  { to: "/connexions", label: "Connexions", short: "Connexions", icon: Icon.link },
 ];
 
 export function App() {
+  const ui = useUi();
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -27,6 +31,7 @@ export function App() {
             <span>{n.label}</span>
           </NavLink>
         ))}
+        <button className="btn btn-primary sidebar-add" onClick={() => ui.openAdd()}>+ Ajouter un actif</button>
         <div className="sidebar-foot">
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <span style={{ width: 14, height: 14, display: "inline-flex" }}><Icon.lock /></span>
@@ -43,6 +48,20 @@ export function App() {
           <Route path="/connexions" element={<Page title="Connexions"><Connections /></Page>} />
         </Routes>
       </main>
+
+      {/* Téléphone : barre d'onglets en bas avec le bouton « + » au centre. */}
+      <nav className="tabbar" aria-label="Navigation">
+        {NAV.slice(0, 2).map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className="tab"><n.icon /><span>{n.short}</span></NavLink>
+        ))}
+        <button className="tab-add" onClick={() => ui.openAdd()} aria-label="Ajouter un actif">+</button>
+        {NAV.slice(2).map((n) => (
+          <NavLink key={n.to} to={n.to} className="tab"><n.icon /><span>{n.short}</span></NavLink>
+        ))}
+      </nav>
+
+      {ui.addOpen && <AddAssetSheet key={ui.addKind ?? "picker"} />}
+      {ui.accountId && <AccountSheet key={ui.accountId} />}
     </div>
   );
 }
@@ -53,6 +72,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       <div className="topbar">
+        <div className="mobile-brand"><Logo size={22} /></div>
         <h1>{title}</h1>
         {data && <span className="muted small hide-sm">Mis à jour {fmt.date(data.syncedAt)} à {new Date(data.syncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>}
         <button className="btn icon-btn" onClick={toggle} title={hidden ? "Afficher les montants" : "Masquer les montants"} aria-label={hidden ? "Afficher les montants" : "Masquer les montants"}>
