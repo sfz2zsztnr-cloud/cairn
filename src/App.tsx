@@ -65,7 +65,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
       </div>
       {data?.demo && (
         <div className="banner">
-          Mode démo : ces comptes sont fictifs. <Link to="/connexions">Connectez vos comptes</Link> en lecture seule pour voir votre vrai patrimoine.
+          Mode démo : ces comptes sont fictifs. <Link to="/connexions">Connectez vos comptes</Link> en lecture seule, ou <Link to="/comptes">saisissez un premier bien</Link>, pour voir votre vrai patrimoine.
         </div>
       )}
       {data?.connections.filter((c) => c.lastError).map((c) => (

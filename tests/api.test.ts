@@ -22,6 +22,8 @@ describe("API", () => {
     const a = (await res.json()) as { id: string };
     let p = (await (await call("/api/portfolio")).json()) as PortfolioResponse;
     expect(p.accounts.some((x) => x.id === a.id)).toBe(true);
+    expect(p.demo).toBe(false); // un bien saisi suffit à quitter la démo
+    expect(p.accounts.every((x) => x.source === "manual")).toBe(true);
     await call(`/api/manual-assets/${a.id.replace("manual:", "")}`, { method: "DELETE" });
     p = (await (await call("/api/portfolio")).json()) as PortfolioResponse;
     expect(p.accounts.some((x) => x.id === a.id)).toBe(false);

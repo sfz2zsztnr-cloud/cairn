@@ -20,11 +20,11 @@ export class PortfolioService {
     private readonly forceDemo: boolean,
   ) {}
 
-  /** Mode démo si forcé, ou si aucune source réelle (banque, crypto) n'est configurée. */
-  isDemo(): boolean {
+    /** Démo si forcée, ou tant qu'il n'y a ni source réelle configurée ni bien saisi à la main. */
+  async isDemo(): Promise<boolean> {
     if (this.forceDemo) return true;
-    const real = this.providers.filter((p) => p.source !== "manual" && p.isConfigured());
-    return real.length === 0;
+    if (this.providers.some((p) => p.source !== "manual" && p.isConfigured())) return false;
+    return (await this.store.read()).manualAssets.length === 0;
   }
 
   invalidate() {
@@ -37,7 +37,7 @@ export class PortfolioService {
   }
 
   private async sync(): Promise<PortfolioResponse> {
-    const demo = this.isDemo();
+    const demo = await this.isDemo();
     const accounts: Account[] = [];
     const connections: ConnectionStatus[] = [];
     const sources = demo ? [this.demo, ...this.providers.filter((p) => p.source === "manual")] : this.providers;
