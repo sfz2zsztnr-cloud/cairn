@@ -98,7 +98,45 @@ export interface Account {
   details?: AssetDetails;
   /** Or et métaux : valorisés automatiquement au cours du jour. */
   metal?: MetalHolding;
+  /** Bien immobilier : adresse, surface et estimation à partir des ventes publiques (DVF). */
+  property?: PropertyInfo;
+  estimate?: PropertyEstimate;
   updatedAt: string;
+}
+
+export type PropertyType = "apartment" | "house";
+export const PROPERTY_TYPES: Record<PropertyType, string> = { apartment: "Appartement", house: "Maison" };
+
+export interface PropertyInfo {
+  /** Adresse saisie, puis adresse normalisée et commune trouvées par le géocodage. */
+  address: string;
+  label?: string;
+  citycode?: string;
+  lat?: number;
+  lon?: number;
+  surface: number;
+  type: PropertyType;
+  /** La valeur suit l'estimation (sinon, la valeur saisie à la main est gardée). */
+  autoValue: boolean;
+}
+
+export interface PropertyEstimate {
+  pricePerSqm: number;
+  value: number;
+  /** Nombre de ventes comparables retenues. */
+  sales: number;
+  /** « nearby » : ventes à moins d'un kilomètre ; « commune » : toute la commune. */
+  scope: "nearby" | "commune";
+  from: string;
+  to: string;
+  updatedAt: string;
+}
+
+export interface PropertyInput {
+  address: string;
+  surface: number;
+  type: PropertyType;
+  autoValue: boolean;
 }
 
 export interface AssetDetails {
@@ -174,4 +212,5 @@ export interface ManualAssetInput {
   purchaseDate?: string;
   details?: AssetDetails;
   metal?: MetalHolding;
+  property?: PropertyInput;
 }

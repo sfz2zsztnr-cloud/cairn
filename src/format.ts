@@ -17,5 +17,8 @@ export const fmt = {
   compactEur: (n: number) => `${compact.format(n)} €`,
   date: (iso: string) =>
     new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }),
+  /** « 9 692 €/m² · 1 726 ventes à moins d'1 km (janv. 2025 – déc. 2025) ». */
+  estimate: (e: { pricePerSqm: number; sales: number; scope: "nearby" | "commune"; from: string; to: string }) =>
+    `${eur.format(e.pricePerSqm)}/m² · médiane de ${e.sales} ventes ${e.scope === "nearby" ? "à moins d'1 km" : "dans la commune"} (${new Date(e.from).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })} – ${new Date(e.to).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })})`,
   monthYear: (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
 };

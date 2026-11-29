@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ACCOUNT_KIND_LABELS, METALS, SECURITIES_KINDS } from "../../shared/types.ts";
+import { ACCOUNT_KIND_LABELS, METALS, PROPERTY_TYPES, SECURITIES_KINDS, VALUABLE_KINDS } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { KIND_EMOJI } from "../assetKinds.ts";
 import { fmt } from "../format.ts";
@@ -10,6 +10,7 @@ import { Delta } from "../pages/Dashboard.tsx";
 import { AssetForm } from "./AssetForm.tsx";
 import { PositionsEditor } from "./PositionsEditor.tsx";
 import { Sheet } from "./Sheet.tsx";
+import { ValuationHelper } from "./ValuationHelper.tsx";
 
 type Tab = "detail" | "lines" | "edit";
 
@@ -34,6 +35,10 @@ export function AccountSheet() {
     ...(a.details?.reference ? [["Référence", a.details.reference] as [string, string]] : []),
     ...(a.details?.year ? [["Année", a.details.year] as [string, string]] : []),
     ...(a.metal ? [["Métal", `${METALS[a.metal.metal]} · ${fmt.qty(a.metal.grams)} g · ${Math.round(a.metal.purity * 1000)} ‰`] as [string, string]] : []),
+    ...(a.property ? [
+      ["Adresse", a.property.label ?? a.property.address] as [string, string],
+      ["Bien", `${PROPERTY_TYPES[a.property.type]} · ${fmt.qty(a.property.surface)} m²`] as [string, string],
+    ] : []),
     ...(a.purchaseDate ? [["Acheté le", fmt.date(a.purchaseDate)] as [string, string]] : []),
     ...(a.cash !== undefined ? [["Espèces", fmt.eurCents(a.cash)] as [string, string]] : []),
     ["Mis à jour", fmt.date(a.updatedAt)],
@@ -48,6 +53,7 @@ export function AccountSheet() {
           <div><Delta abs={gain} pct={a.purchasePrice ? gain / a.purchasePrice : undefined} /> <span className="muted small">depuis l'achat</span></div>
         )}
         {a.metal && <div className="muted small">Valorisé au cours du jour</div>}
+        {a.property?.autoValue && a.estimate && <div className="muted small">Estimé d'après les ventes réelles du quartier</div>}
       </div>
 
       {(manual || a.positions?.length) ? (
@@ -65,6 +71,18 @@ export function AccountSheet() {
           <dl className="facts">
             {facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
           </dl>
+          {a.estimate && (
+            <section className="valuation">
+              <h3>Estimation par les ventes du quartier</h3>
+              <div className="estimate-value"><Amount value={a.estimate.value} format={fmt.eur} /></div>
+              <p className="muted small">{fmt.estimate(a.estimate)}. Source : DVF (ventes enregistrées par les notaires), mise à jour chaque mois. {a.property?.autoValue ? "" : "Non utilisée : la valeur saisie à la main est conservée."}</p>
+              <a className="chip" href="https://app.dvf.etalab.gouv.fr/" target="_blank" rel="noopener noreferrer">Voir les ventes sur la carte ↗</a>
+            </section>
+          )}
+          {manual && a.kind === "real_estate" && !a.property && (
+            <p className="hint">Ajoutez l'adresse et la surface (onglet Modifier) pour une estimation automatique d'après les ventes du quartier.</p>
+          )}
+          {manual && VALUABLE_KINDS.includes(a.kind) && <ValuationHelper account={a} onSaved={() => refresh(true)} />}
           {manual && (
             <button
               className={`btn btn-block ${confirm ? "btn-danger-solid" : "btn-danger"}`}

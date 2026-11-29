@@ -13,6 +13,12 @@ assurance-vie, crypto, immobilier, crédits) dans un seul tableau de bord : patr
 | Binance | Clé API « Enable Reading » seulement | Lire les soldes. L'app **refuse** une clé qui autorise trading ou retrait. |
 | Immobilier, courtier non couvert, prêt perso | Saisie manuelle | — |
 
+Immobilier : estimation automatique à partir de l'adresse et de la surface (géocodage
+IGN/BAN, puis médiane du prix au m² des ventes réelles DVF à moins d'1 km, ou de la commune),
+rafraîchie chaque mois. Objets (montres, véhicules, vin, art) : liens de recherche vers
+Chrono24, eBay, La Centrale, Wine-Searcher, Catawiki, Drouot ; ces sites n'ont pas d'API
+publique et interdisent la collecte automatique, la valeur se recopie donc en un geste.
+
 Les cours crypto viennent de l'API publique CoinGecko. En local, tout est stocké dans
 `data/store.json` (droits 600) ; en ligne, dans Cloudflare KV.
 

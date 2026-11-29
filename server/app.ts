@@ -7,16 +7,17 @@ import { PortfolioService } from "./services/portfolioService.ts";
 import { EnableBankingProvider } from "./providers/enableBanking.ts";
 import { KrakenProvider } from "./providers/kraken.ts";
 import { BinanceProvider } from "./providers/binance.ts";
-import { ManualProvider, validateManualInput, validatePositionInput } from "./providers/manual.ts";
+import { ManualProvider, validateManualInput, validatePositionInput, validatePropertyInput } from "./providers/manual.ts";
+import { geocode, type EstimateProperty } from "./services/realEstate.ts";
 import { eurQuote, searchSecurities } from "./services/quotes.ts";
 
 /**
  * L'API, indépendante de l'hébergement : la même app tourne sous Node (ordinateur)
  * et sous Cloudflare Workers (en ligne, gratuit).
  */
-export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string) => Promise<number> } = {}) {
+export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string) => Promise<number>; estimate?: EstimateProperty } = {}) {
   const bank = new EnableBankingProvider(cfg.enableBanking, store);
-  const manual = new ManualProvider(store, deps.quote);
+  const manual = new ManualProvider(store, deps.quote, deps.estimate);
   const providers = [bank, new KrakenProvider(cfg.kraken), new BinanceProvider(cfg.binance), manual];
   const portfolio = new PortfolioService(providers, store, cfg.demoMode);
 
@@ -47,6 +48,12 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
       search: await check(async () => {
         if (!(await searchSecurities("CW8")).length) throw new Error("aucun résultat");
       }),
+      geocode: await check(() => geocode("1 place de la Comédie 69001 Lyon")),
+      dvf: await check(async () => {
+        const r = await fetch("https://files.data.gouv.fr/geo-dvf/latest/csv/2024/communes/01/01001.csv");
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        await r.body?.cancel();
+      }),
     });
   });
 
@@ -69,6 +76,11 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
     portfolio.invalidate();
     return c.body(null, 204);
   });
+
+  // Estimation d'un bien immobilier (ventes DVF autour de l'adresse), avant enregistrement.
+  app.post("/api/real-estate/estimate", async (c) =>
+    c.json(await manual.previewProperty(validatePropertyInput(await c.req.json()))),
+  );
 
   // --- Lignes des comptes titres saisis à la main ----------------------------
   app.get("/api/securities/search", async (c) => {

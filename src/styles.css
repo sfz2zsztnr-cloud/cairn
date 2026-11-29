@@ -406,3 +406,20 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
   .sheet-grip { display: block; width: 38px; height: 5px; border-radius: 3px; background: var(--border); margin: 8px auto 0; }
   @keyframes slide { from { transform: translateY(100%); } }
 }
+
+/* --- Estimations (immobilier, objets) ------------------------------------- */
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.estimate-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 4px; }
+.estimate-value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.valuation { border-top: 1px solid var(--grid); padding-top: 14px; margin: 4px 0 16px; display: grid; gap: 10px; }
+.valuation h3 { margin: 0; font-size: 15px; }
+.valuation p { margin: 0; }
+.link-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start;
+  padding: 7px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  font-weight: 600; font-size: 13.5px; text-decoration: none;
+}
+.inline-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.inline-form input { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

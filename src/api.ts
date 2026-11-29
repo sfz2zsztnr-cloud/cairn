@@ -1,4 +1,6 @@
-import type { Account, ManualAssetInput, PortfolioResponse, PositionInput, SecurityHit } from "../shared/types.ts";
+import type {
+  Account, ManualAssetInput, PortfolioResponse, PositionInput, PropertyEstimate, PropertyInput, SecurityHit,
+} from "../shared/types.ts";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -36,6 +38,11 @@ export const api = {
     request<Account>(`/api/manual-assets/${id}/positions`, { method: "PUT", body: JSON.stringify(p) }),
   removePosition: (id: string, symbol: string) =>
     request<Account>(`/api/manual-assets/${id}/positions/${encodeURIComponent(symbol)}`, { method: "DELETE" }),
+  estimateProperty: (p: PropertyInput) =>
+    request<{ place: { label: string }; estimate: PropertyEstimate }>("/api/real-estate/estimate", {
+      method: "POST",
+      body: JSON.stringify(p),
+    }),
   removeManual: (id: string) => request<void>(`/api/manual-assets/${id}`, { method: "DELETE" }),
   banks: (country: string) =>
     request<{ name: string; country: string; logo?: string }[]>(`/api/banks?country=${country}`),

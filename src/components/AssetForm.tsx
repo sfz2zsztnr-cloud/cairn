@@ -2,13 +2,18 @@ import { useState } from "react";
 import {
   ACCOUNT_KIND_LABELS,
   METALS,
+  PROPERTY_TYPES,
   SECURITIES_KINDS,
   VALUABLE_KINDS,
   type Account,
   type AccountKind,
   type ManualAssetInput,
   type Metal,
+  type PropertyEstimate,
+  type PropertyType,
 } from "../../shared/types.ts";
+import { api } from "../api.ts";
+import { fmt } from "../format.ts";
 import { NAME_HINT, PURITY_PRESETS } from "../assetKinds.ts";
 
 const toNum = (s: string) => (s.trim() === "" ? undefined : Number(s.replace(/\s/g, "").replace(",", ".")));
@@ -55,6 +60,15 @@ export function AssetForm({
   const [metal, setMetal] = useState<Metal>(initial?.metal?.metal ?? "gold");
   const [grams, setGrams] = useState(toStr(initial?.metal?.grams));
   const [purity, setPurity] = useState(initial?.metal?.purity ?? 0.9999);
+  const realEstate = kind === "real_estate";
+  const [address, setAddress] = useState(initial?.property?.address ?? "");
+  const [surface, setSurface] = useState(toStr(initial?.property?.surface));
+  const [ptype, setPtype] = useState<PropertyType>(initial?.property?.type ?? "apartment");
+  const [autoValue, setAutoValue] = useState(initial ? Boolean(initial.property?.autoValue) : true);
+  const [preview, setPreview] = useState<{ label: string; estimate: PropertyEstimate }>();
+  const [estimating, setEstimating] = useState(false);
+  const located = realEstate && address.trim().length >= 5 && (toNum(surface) ?? 0) >= 9;
+  const auto = realEstate && autoValue && located;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -69,13 +83,16 @@ export function AssetForm({
         const pp = toNum(purchasePrice);
         const v = toNum(value);
         // Sans estimation, un bien de valeur est compté à son prix d'achat.
+        // Or et immobilier en valeur automatique : la valeur est calculée par le serveur.
         const balance = metalKind ? 0 : (v ?? (tracksPurchase ? pp : undefined) ?? 0);
         if (Number.isNaN(balance) || (pp !== undefined && Number.isNaN(pp))) return setError("Montant invalide");
         // Sans nom saisi : « Omega Speedmaster », « Or 32,25 g », ou le type d'actif.
         const name2 =
           name.trim() ||
           [brand, model].filter(Boolean).join(" ").trim() ||
-          (metalKind && grams ? `${METALS[metal]} ${grams} g` : ACCOUNT_KIND_LABELS[kind]);
+          (metalKind && grams ? `${METALS[metal]} ${grams} g` : "") ||
+          (realEstate && preview ? `${PROPERTY_TYPES[ptype]} ${preview.label.replace(/^.*\d{5}\s*/, "")}` : "") ||
+          ACCOUNT_KIND_LABELS[kind];
         setBusy(true);
         try {
           await onSubmit({
@@ -87,6 +104,7 @@ export function AssetForm({
             purchaseDate: tracksPurchase && purchaseDate ? purchaseDate : undefined,
             details: valuable ? { brand, model, reference, year } : undefined,
             metal: metalKind ? { metal, grams: toNum(grams) ?? 0, purity } : undefined,
+            property: located ? { address: address.trim(), surface: toNum(surface) ?? 0, type: ptype, autoValue } : undefined,
           });
         } catch (err) {
           setError(err instanceof Error ? err.message : String(err));
@@ -134,7 +152,59 @@ export function AssetForm({
         </>
       )}
 
-      {!metalKind && (
+      {realEstate && (
+        <>
+          <label className="field">Adresse du bien
+            <input value={address} onChange={(e) => { setAddress(e.target.value); setPreview(undefined); }} placeholder="12 rue de la République, 69002 Lyon" autoComplete="street-address" />
+          </label>
+          <div className="field-row">
+            <label className="field">Type
+              <select value={ptype} onChange={(e) => { setPtype(e.target.value as PropertyType); setPreview(undefined); }}>
+                {Object.entries(PROPERTY_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
+            <label className="field">Surface habitable (m²)<input inputMode="decimal" value={surface} onChange={(e) => { setSurface(e.target.value); setPreview(undefined); }} placeholder="65" /></label>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={autoValue} onChange={(e) => setAutoValue(e.target.checked)} />
+            Valeur estimée automatiquement (ventes réelles du quartier, données publiques DVF)
+          </label>
+          {located && (
+            <div className="estimate-box">
+              {preview ? (
+                <>
+                  <div className="estimate-value">≈ {fmt.eur(preview.estimate.value)}</div>
+                  <div className="muted small">{fmt.estimate(preview.estimate)}</div>
+                  <div className="muted small">{preview.label}</div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-block"
+                  disabled={estimating}
+                  onClick={async () => {
+                    setEstimating(true);
+                    setError(undefined);
+                    try {
+                      const r = await api.estimateProperty({ address: address.trim(), surface: toNum(surface) ?? 0, type: ptype, autoValue });
+                      setPreview({ label: r.place.label, estimate: r.estimate });
+                      if (!autoValue) setValue(toStr(r.estimate.value));
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                      setEstimating(false);
+                    }
+                  }}
+                >
+                  {estimating ? "Recherche des ventes…" : "🔎 Estimer avec les ventes du quartier"}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {!metalKind && !auto && (
         <label className="field">{valueLabel}
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={securities ? "0" : tracksPurchase ? "Laisser vide = prix d'achat" : ""} required={!tracksPurchase && !securities} />
         </label>

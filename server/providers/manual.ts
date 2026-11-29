@@ -9,8 +9,10 @@ import {
   type ManualAssetInput,
   type Position,
   type PositionInput,
+  type PropertyInput,
 } from "../../shared/types.ts";
 import { eurQuote } from "../services/quotes.ts";
+import { estimateProperty, type EstimateProperty } from "../services/realEstate.ts";
 import type { Store } from "../services/store.ts";
 import type { AccountProvider } from "./AccountProvider.ts";
 
@@ -24,7 +26,11 @@ type Quote = (symbol: string) => Promise<number>;
 export class ManualProvider implements AccountProvider {
   readonly source = "manual";
   readonly label = "Saisie manuelle";
-  constructor(private readonly store: Store, private readonly quote: Quote = eurQuote) {}
+  constructor(
+    private readonly store: Store,
+    private readonly quote: Quote = eurQuote,
+    private readonly estimate: EstimateProperty = estimateProperty,
+  ) {}
 
   isConfigured() {
     return true;
@@ -36,8 +42,11 @@ export class ManualProvider implements AccountProvider {
   async fetchAccounts(): Promise<Account[]> {
     const accounts = (await this.store.read()).manualAssets;
     const refreshed = await Promise.all(accounts.map((a) => this.revalue(a)));
+    // Un seul bien immobilier ré-estimé par synchro (une fois par mois) : le calcul reste léger.
+    const stale = refreshed.findIndex((a) => a.property?.autoValue && isStale(a.estimate?.updatedAt));
+    if (stale !== -1) refreshed[stale] = await this.valueProperty(refreshed[stale]).catch(() => refreshed[stale]);
     // Mémorise les derniers cours obtenus : ils servent de secours si la source est indisponible.
-    if (refreshed.some((a, i) => a.balance !== accounts[i].balance)) {
+    if (refreshed.some((a, i) => a.balance !== accounts[i].balance || a.estimate !== accounts[i].estimate)) {
       await this.store.update((d) => {
         d.manualAssets = d.manualAssets.map((a) => refreshed.find((r) => r.id === a.id) ?? a);
       });
@@ -68,19 +77,62 @@ export class ManualProvider implements AccountProvider {
     return perOunce / 31.1034768;
   }
 
+  /**
+   * Estime un bien à partir des ventes DVF autour de son adresse. L'estimation est réutilisée
+   * pendant un mois si l'adresse et le type n'ont pas changé (seule la surface est recalculée).
+   */
+  private async valueProperty(a: Account, previous?: Account): Promise<Account> {
+    const p = a.property;
+    if (!p) return a;
+    const prev = previous?.property;
+    const same = prev && prev.address === p.address && prev.type === p.type && previous?.estimate;
+    let next: Account;
+    if (same && previous?.estimate && !isStale(previous.estimate.updatedAt)) {
+      const e = previous.estimate;
+      next = {
+        ...a,
+        property: { ...p, label: prev.label, citycode: prev.citycode, lat: prev.lat, lon: prev.lon },
+        estimate: { ...e, value: roundValue(e.pricePerSqm * p.surface) },
+      };
+    } else {
+      const { place, estimate } = await this.estimate({ address: p.address, surface: p.surface, type: p.type });
+      next = { ...a, property: { ...p, ...place }, estimate, updatedAt: new Date().toISOString() };
+    }
+    return p.autoValue && next.estimate ? { ...next, balance: next.estimate.value } : next;
+  }
+
+  /** Estimation d'un bien avant de l'enregistrer (aperçu dans le formulaire). */
+  previewProperty(input: PropertyInput) {
+    return this.estimate(input);
+  }
+
   async add(input: ManualAssetInput): Promise<Account> {
-    const account = await this.revalue(toAccount(crypto.randomUUID(), input));
+    const account = await this.withPropertyEstimate(await this.revalue(toAccount(crypto.randomUUID(), input)));
     await this.store.update((d) => {
       d.manualAssets.push(account);
     });
     return account;
   }
 
+  /** En valeur automatique, une estimation impossible bloque l'enregistrement (pas de valeur à 0 €). */
+  private async withPropertyEstimate(a: Account, previous?: Account): Promise<Account> {
+    if (!a.property) return a;
+    try {
+      return await this.valueProperty(a, previous);
+    } catch (e) {
+      if (!a.property.autoValue) return a;
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Estimation impossible : ${msg} Vous pouvez décocher « Valeur estimée automatiquement » et saisir la valeur.`);
+    }
+  }
+
   async update(id: string, input: ManualAssetInput): Promise<Account | undefined> {
-    const updated = await this.mutate(id, (a) => {
-      const next = toAccount(id, input);
-      return holdsSecurities(next.kind) ? recompute({ ...next, positions: a.positions }) : next;
-    });
+    const previous = (await this.store.read()).manualAssets.find((a) => a.id === `manual:${id}`);
+    if (!previous) return undefined;
+    const draft = await this.withPropertyEstimate(toAccount(id, input), previous);
+    const updated = await this.mutate(id, (a) =>
+      holdsSecurities(draft.kind) ? recompute({ ...draft, positions: a.positions }) : draft,
+    );
     if (!updated?.metal) return updated;
     const valued = await this.revalue(updated);
     return this.mutate(id, () => valued);
@@ -136,6 +188,9 @@ function recompute(a: Account): Account {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const roundValue = (n: number) => Math.round(n / 100) * 100;
+const MONTH = 30 * 24 * 3600_000;
+const isStale = (iso?: string) => !iso || Date.now() - Date.parse(iso) > MONTH;
 const text = (v: unknown, max = 80) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
 const positive = (v: unknown, label: string) => {
   if (v === undefined || v === null || v === "") return undefined;
@@ -164,6 +219,11 @@ export function validateManualInput(body: unknown): ManualAssetInput {
   const details: AssetDetails = {
     brand: text(d.brand, 40), model: text(d.model, 60), reference: text(d.reference, 40), year: text(d.year, 4),
   };
+  const property =
+    kind === "real_estate" && text((b.property as Partial<PropertyInput> | undefined)?.address)
+      ? validatePropertyInput(b.property)
+      : undefined;
+
   const purchaseDate = text(b.purchaseDate, 10);
   if (purchaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate)) throw new Error("Date d'achat invalide");
 
@@ -176,7 +236,17 @@ export function validateManualInput(body: unknown): ManualAssetInput {
     purchaseDate,
     details: Object.values(details).some(Boolean) ? details : undefined,
     metal,
+    property,
   };
+}
+
+export function validatePropertyInput(body: unknown): PropertyInput {
+  const p = (body ?? {}) as Partial<PropertyInput>;
+  const address = text(p.address, 160);
+  if (!address || address.length < 5) throw new Error("Adresse requise");
+  if (typeof p.surface !== "number" || !(p.surface >= 9 && p.surface <= 2000)) throw new Error("Surface invalide (en m²)");
+  if (p.type !== "apartment" && p.type !== "house") throw new Error("Type de bien invalide");
+  return { address, surface: p.surface, type: p.type, autoValue: p.autoValue !== false };
 }
 
 export function validatePositionInput(body: unknown): PositionInput {
@@ -208,6 +278,7 @@ function toAccount(id: string, i: ManualAssetInput): Account {
     ...(i.purchaseDate ? { purchaseDate: i.purchaseDate } : {}),
     ...(i.details ? { details: i.details } : {}),
     ...(i.metal ? { metal: i.metal } : {}),
+    ...(i.property ? { property: { ...i.property } } : {}),
     currency: "EUR",
     updatedAt: new Date().toISOString(),
   };
