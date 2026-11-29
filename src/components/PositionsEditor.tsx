@@ -17,6 +17,7 @@ export function PositionsEditor({ account, onChange }: { account: Account; onCha
   const [unitCost, setUnitCost] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [cash, setCash] = useState(String(account.cash ?? 0).replace(".", ","));
 
   useEffect(() => {
     setSearched(false);
@@ -55,7 +56,29 @@ export function PositionsEditor({ account, onChange }: { account: Account; onCha
           </div>
         );
       })}
-      {!account.positions?.length && <p className="muted small">Aucune ligne. Ajoutez vos titres ci-dessous.</p>}
+      {!account.positions?.length && (
+        <p className="muted small">
+          Aucune ligne. Ajoutez vos titres ci-dessous : la valeur du compte sera alors la somme des lignes et des espèces.
+        </p>
+      )}
+
+      <form
+        className="cash-row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await api.updateManual(id, { name: account.name, institution: account.institution, kind: account.kind, balance: num(cash) || 0 });
+            onChange();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      >
+        <label className="field" style={{ flex: 1 }}>Espèces disponibles (€)
+          <input inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} />
+        </label>
+        <button className="btn">Enregistrer</button>
+      </form>
 
       <form
         className="form"

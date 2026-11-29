@@ -93,7 +93,8 @@ export class ManualProvider implements AccountProvider {
         assetClass: a.kind === "life_insurance" ? "life_insurance" : "stocks",
       };
       const positions = [...(a.positions ?? []).filter((p) => p.symbol !== input.symbol), position];
-      return recompute({ ...a, positions });
+      // Compte créé avant le suivi par lignes : son montant global est remplacé par le détail.
+      return recompute({ ...a, cash: a.cash ?? 0, positions });
     });
   }
 
