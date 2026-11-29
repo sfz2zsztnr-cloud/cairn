@@ -26,7 +26,7 @@ Dans le Worker **cairn** → **Settings** → **Variables and Secrets**, ajoutez
 | Nom | Valeur |
 |---|---|
 | `ACCESS_CODE` | Votre code d'accès : **12 caractères minimum** (une phrase, par ex. `tortue-bleue-montagne-42`). Obligatoire. |
-| `APP_URL` | L'adresse de l'étape 2, sans `/` final |
+| `APP_URL` | Facultatif : l'adresse de l'app est détectée toute seule |
 | `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` | Si vous avez Kraken (clé « Query Funds » seulement) |
 | `BINANCE_API_KEY`, `BINANCE_API_SECRET` | Si vous avez Binance (« Enable Reading » seulement) |
 | `ENABLEBANKING_APP_ID`, `ENABLEBANKING_PRIVATE_KEY` | Pour les banques (voir plus bas) |
@@ -43,7 +43,7 @@ L'app s'ouvre en plein écran avec son icône, et reste connectée 180 jours.
 ## Banques (facultatif, gratuit)
 1. Créez un compte sur **enablebanking.com** → *Control panel* → *Applications* → *Register new application*,
    environnement **Production**, en mode **restricted** (gratuit, limité à vos propres comptes).
-2. URL de redirection : `APP_URL/api/banks/callback` (avec votre adresse).
+2. URL de redirection : `https://VOTRE-ADRESSE/api/banks/callback`.
 3. Le site génère une clé privée `.pem` : copiez tout son contenu dans `ENABLEBANKING_PRIVATE_KEY`,
    et l'identifiant de l'application dans `ENABLEBANKING_APP_ID`.
 4. Dans Cairn → **Connexions**, choisissez votre banque : vous vous identifiez sur le site de la

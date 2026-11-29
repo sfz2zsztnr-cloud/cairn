@@ -52,6 +52,7 @@ export function createApp(cfg: Config, store: Store) {
   });
 
   // --- Banques (DSP2) --------------------------------------------------------
+  const baseUrl = (c: { req: { url: string } }) => cfg.appUrl ?? new URL(c.req.url).origin;
   const notConfigured = { error: "Enable Banking n'est pas configuré (voir le guide)." };
 
   app.get("/api/banks", async (c) => {
@@ -72,7 +73,7 @@ export function createApp(cfg: Config, store: Store) {
     await store.update((d) => {
       d.pendingBankStates = [...d.pendingBankStates.filter((p) => p.at > now - 15 * 60_000), { state, at: now }];
     });
-    const url = await bank.startAuthorization(name, country ?? "FR", state, `${cfg.appUrl}/api/banks/callback`);
+    const url = await bank.startAuthorization(name, country ?? "FR", state, `${baseUrl(c)}/api/banks/callback`);
     return c.json({ url });
   });
   app.get("/api/banks/callback", async (c) => {
@@ -84,11 +85,11 @@ export function createApp(cfg: Config, store: Store) {
       d.pendingBankStates = d.pendingBankStates.filter((p) => p.state !== state);
     });
     if (error || !code || !valid) {
-      return c.redirect(`${cfg.appUrl}/connexions?erreur=${encodeURIComponent(error ?? "consentement")}`);
+      return c.redirect(`${baseUrl(c)}/connexions?erreur=${encodeURIComponent(error ?? "consentement")}`);
     }
     await bank.completeAuthorization(code);
     portfolio.invalidate();
-    return c.redirect(`${cfg.appUrl}/connexions?ok=1`);
+    return c.redirect(`${baseUrl(c)}/connexions?ok=1`);
   });
   app.delete("/api/banks/sessions/:id", async (c) => {
     await bank.revoke(c.req.param("id"));

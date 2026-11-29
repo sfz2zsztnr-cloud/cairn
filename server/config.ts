@@ -4,7 +4,8 @@ export type Env = Record<string, unknown>;
 export function createConfig(raw: Env) {
   const env = (k: string) => (typeof raw[k] === "string" ? (raw[k] as string).trim() : "") || undefined;
   return {
-    appUrl: env("APP_URL") ?? "http://localhost:5173",
+    /** Adresse publique de l'app. Facultative : à défaut, on prend celle de la requête. */
+    appUrl: env("APP_URL"),
     demoMode: env("DEMO_MODE") === "true",
     /** Code demandé à l'ouverture de l'app. Obligatoire dès qu'elle est accessible hors de l'ordinateur. */
     accessCode: env("ACCESS_CODE"),
