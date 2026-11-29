@@ -1,0 +1,78 @@
+import { NavLink, Route, Routes, Link } from "react-router-dom";
+import { Icon, Logo } from "./components/icons.tsx";
+import { usePrivacy } from "./privacy.tsx";
+import { usePortfolio } from "./usePortfolio.tsx";
+import { Dashboard } from "./pages/Dashboard.tsx";
+import { Accounts } from "./pages/Accounts.tsx";
+import { Investments } from "./pages/Investments.tsx";
+import { Connections } from "./pages/Connections.tsx";
+import { fmt } from "./format.ts";
+import type { ReactNode } from "react";
+
+const NAV = [
+  { to: "/", label: "Synthèse", icon: Icon.home, end: true },
+  { to: "/comptes", label: "Comptes", icon: Icon.wallet },
+  { to: "/investissements", label: "Investissements", icon: Icon.chart },
+  { to: "/connexions", label: "Connexions", icon: Icon.link },
+];
+
+export function App() {
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand"><Logo /><span>Cairn</span></div>
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" title={n.label}>
+            <n.icon />
+            <span>{n.label}</span>
+          </NavLink>
+        ))}
+        <div className="sidebar-foot">
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <span style={{ width: 14, height: 14, display: "inline-flex" }}><Icon.lock /></span>
+            Lecture seule
+          </div>
+          Aucune connexion ne peut déplacer d'argent.
+        </div>
+      </aside>
+      <main className="main">
+        <Routes>
+          <Route path="/" element={<Page title="Synthèse"><Dashboard /></Page>} />
+          <Route path="/comptes" element={<Page title="Comptes"><Accounts /></Page>} />
+          <Route path="/investissements" element={<Page title="Investissements"><Investments /></Page>} />
+          <Route path="/connexions" element={<Page title="Connexions"><Connections /></Page>} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+function Page({ title, children }: { title: string; children: ReactNode }) {
+  const { data, loading, error, syncing, refresh } = usePortfolio();
+  const { hidden, toggle } = usePrivacy();
+  return (
+    <>
+      <div className="topbar">
+        <h1>{title}</h1>
+        {data && <span className="muted small hide-sm">Mis à jour {fmt.date(data.syncedAt)} à {new Date(data.syncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>}
+        <button className="btn icon-btn" onClick={toggle} title={hidden ? "Afficher les montants" : "Masquer les montants"} aria-label={hidden ? "Afficher les montants" : "Masquer les montants"}>
+          {hidden ? <Icon.eyeOff /> : <Icon.eye />}
+        </button>
+        <button className="btn" onClick={() => refresh(true)} disabled={syncing}>
+          <span style={{ width: 16, height: 16, display: "inline-flex" }}><Icon.refresh /></span>
+          {syncing ? "Synchronisation…" : "Synchroniser"}
+        </button>
+      </div>
+      {data?.demo && (
+        <div className="banner">
+          Mode démo : ces comptes sont fictifs. <Link to="/connexions">Connectez vos comptes</Link> en lecture seule pour voir votre vrai patrimoine.
+        </div>
+      )}
+      {data?.connections.filter((c) => c.lastError).map((c) => (
+        <div key={c.source} className="banner">{c.label} : {c.lastError}</div>
+      ))}
+      {error && <div className="banner">Impossible de joindre le serveur : {error}</div>}
+      {loading ? <div className="card empty">Chargement…</div> : data ? children : null}
+    </>
+  );
+}

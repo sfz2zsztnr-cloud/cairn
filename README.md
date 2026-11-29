@@ -1,0 +1,56 @@
+# Cairn — suivi de patrimoine en lecture seule
+
+Application web personnelle qui centralise tous vos comptes (banque, livrets, PEA/CTO,
+assurance-vie, crypto, immobilier, crédits) dans un seul tableau de bord : patrimoine net,
+évolution, répartition par classe d'actifs, lignes détenues et plus-values latentes.
+
+**Lecture seule par construction.** Aucune source ne peut déplacer d'argent :
+
+| Source | Mécanisme | Ce que l'app peut faire |
+|---|---|---|
+| Banques, livrets, crédits | DSP2 / AIS via [Enable Banking](https://enablebanking.com) (agréé) | Lire soldes. Consentement donné sur le site de la banque, 90 jours, révocable. Vos identifiants bancaires ne transitent jamais par l'app. |
+| Kraken | Clé API « Query Funds » seulement | Lire les soldes |
+| Binance | Clé API « Enable Reading » seulement | Lire les soldes. L'app **refuse** une clé qui autorise trading ou retrait. |
+| Immobilier, courtier non couvert, prêt perso | Saisie manuelle | — |
+
+Les cours crypto viennent de l'API publique CoinGecko. Tout est stocké localement dans
+`data/store.json` (droits 600) et le serveur n'écoute que sur `127.0.0.1`.
+
+## Démarrer
+
+```bash
+npm install
+npm run dev        # API sur :3001, interface sur http://localhost:5173
+```
+
+Sans configuration, l'app tourne en **mode démo** avec un patrimoine fictif et 3 ans d'historique.
+
+Pour vos vrais comptes : `cp .env.example .env`, remplissez ce qui vous concerne
+(les étapes détaillées sont aussi affichées sur la page **Connexions**), puis relancez.
+
+```bash
+npm test           # tests unitaires et API
+npm run build && npm start   # version de production sur http://localhost:3001
+```
+
+## Limites connues (v0.1)
+
+- La DSP2 ne couvre que les comptes de paiement : les PEA/CTO/assurances-vie ne remontent pas
+  par ce canal chez la plupart des établissements. En attendant un agrégateur qui les couvre
+  (Powens ou Bridge, offres payantes pour professionnels), saisissez-les manuellement.
+- L'historique réel commence au premier lancement (un point par jour de synchronisation).
+- Les comptes en devise étrangère sont affichés sans conversion.
+- Pas d'authentification : l'app est prévue pour tourner sur votre machine, pas sur Internet.
+
+## Architecture
+
+```
+shared/     types et calculs purs (répartition, totaux, plus-values, historique)
+server/     API Express
+  providers/  une classe par source, toutes derrière l'interface AccountProvider (lecture seule)
+  services/   stockage JSON, cours crypto, agrégation + historique
+src/        interface React (Vite, Recharts)
+tests/      Vitest
+```
+
+Ajouter une source = écrire une classe `AccountProvider` et l'enregistrer dans `server/app.ts`.

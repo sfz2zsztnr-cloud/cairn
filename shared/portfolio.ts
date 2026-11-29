@@ -1,0 +1,110 @@
+import {
+  ASSET_CLASSES,
+  type Account,
+  type AccountKind,
+  type AssetClass,
+  type Snapshot,
+} from "./types.ts";
+
+const KIND_TO_CLASS: Record<AccountKind, AssetClass> = {
+  checking: "cash",
+  savings: "cash",
+  pea: "stocks",
+  cto: "stocks",
+  per: "stocks",
+  life_insurance: "life_insurance",
+  crypto_exchange: "crypto",
+  crypto_wallet: "crypto",
+  real_estate: "real_estate",
+  loan: "other",
+  other: "other",
+};
+
+export function assetClassOf(kind: AccountKind): AssetClass {
+  return KIND_TO_CLASS[kind];
+}
+
+export function emptyByClass(): Record<AssetClass, number> {
+  return Object.fromEntries(ASSET_CLASSES.map((c) => [c, 0])) as Record<AssetClass, number>;
+}
+
+/**
+ * Répartit les actifs par classe. Un compte qui détaille ses lignes est ventilé
+ * ligne par ligne (un PEA peut contenir des liquidités) ; sinon tout le solde
+ * va à la classe du type de compte. Les crédits sont exclus (ce sont des passifs).
+ */
+export function allocationByClass(accounts: Account[]): Record<AssetClass, number> {
+  const out = emptyByClass();
+  for (const a of accounts) {
+    if (a.kind === "loan") continue;
+    const positions = a.positions ?? [];
+    const invested = positions.reduce((s, p) => s + p.value, 0);
+    for (const p of positions) out[p.assetClass] += p.value;
+    const rest = a.balance - invested;
+    if (rest !== 0) out[positions.length ? "cash" : assetClassOf(a.kind)] += rest;
+  }
+  return out;
+}
+
+export interface Totals {
+  assets: number;
+  liabilities: number;
+  net: number;
+}
+
+export function totals(accounts: Account[]): Totals {
+  let assets = 0;
+  let liabilities = 0;
+  for (const a of accounts) {
+    if (a.kind === "loan") liabilities += Math.abs(a.balance);
+    else assets += a.balance;
+  }
+  return { assets, liabilities, net: assets - liabilities };
+}
+
+export function snapshotOf(accounts: Account[], date: string): Snapshot {
+  return { date, byClass: allocationByClass(accounts), liabilities: totals(accounts).liabilities };
+}
+
+export function netOf(s: Snapshot): number {
+  return ASSET_CLASSES.reduce((sum, c) => sum + s.byClass[c], 0) - s.liabilities;
+}
+
+/** Plus-value latente d'un ensemble de comptes, sur les lignes dont le prix de revient est connu. */
+export function unrealizedGain(accounts: Account[]): { gain: number; cost: number } {
+  let gain = 0;
+  let cost = 0;
+  for (const a of accounts)
+    for (const p of a.positions ?? []) {
+      if (p.unitCost === undefined) continue;
+      const c = p.unitCost * p.quantity;
+      cost += c;
+      gain += p.value - c;
+    }
+  return { gain, cost };
+}
+
+export type Range = "1M" | "6M" | "1A" | "TOUT";
+
+export function filterHistory(history: Snapshot[], range: Range, today = new Date()): Snapshot[] {
+  if (range === "TOUT") return history;
+  const months = range === "1M" ? 1 : range === "6M" ? 6 : 12;
+  const from = new Date(today);
+  from.setMonth(from.getMonth() - months);
+  const iso = from.toISOString().slice(0, 10);
+  return history.filter((s) => s.date >= iso);
+}
+
+/** Variation absolue et relative du patrimoine net entre le début et la fin d'une série. */
+export function change(history: Snapshot[]): { abs: number; pct: number } {
+  if (history.length < 2) return { abs: 0, pct: 0 };
+  const first = netOf(history[0]);
+  const last = netOf(history[history.length - 1]);
+  return { abs: last - first, pct: first === 0 ? 0 : (last - first) / Math.abs(first) };
+}
+
+/** Remplace ou ajoute le point du jour dans l'historique (un point par jour). */
+export function upsertSnapshot(history: Snapshot[], snap: Snapshot): Snapshot[] {
+  const rest = history.filter((s) => s.date !== snap.date);
+  return [...rest, snap].sort((a, b) => a.date.localeCompare(b.date));
+}

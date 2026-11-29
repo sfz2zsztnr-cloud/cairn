@@ -1,0 +1,95 @@
+import type { Account, ConnectionStatus, PortfolioResponse } from "../../shared/types.ts";
+import { snapshotOf, upsertSnapshot } from "../../shared/portfolio.ts";
+import type { AccountProvider } from "../providers/AccountProvider.ts";
+import { demoHistory, DemoProvider } from "../providers/demo.ts";
+import type { JsonStore } from "./store.ts";
+
+const CACHE_MS = 15 * 60_000;
+
+/**
+ * Interroge chaque source (en lecture), agrège les comptes et enregistre un point
+ * d'historique par jour. Une source en erreur n'empêche pas d'afficher les autres.
+ */
+export class PortfolioService {
+  private last?: PortfolioResponse;
+  private readonly demo = new DemoProvider();
+
+  constructor(
+    private readonly providers: AccountProvider[],
+    private readonly store: JsonStore,
+    private readonly forceDemo: boolean,
+  ) {}
+
+  /** Mode démo si forcé, ou si aucune source réelle (banque, crypto) n'est configurée. */
+  isDemo(): boolean {
+    if (this.forceDemo) return true;
+    const real = this.providers.filter((p) => p.source !== "manual" && p.isConfigured());
+    return real.length === 0;
+  }
+
+  invalidate() {
+    this.last = undefined;
+  }
+
+  async get(force = false): Promise<PortfolioResponse> {
+    if (!force && this.last && Date.now() - Date.parse(this.last.syncedAt) < CACHE_MS) return this.last;
+    return this.sync();
+  }
+
+  private async sync(): Promise<PortfolioResponse> {
+    const demo = this.isDemo();
+    const accounts: Account[] = [];
+    const connections: ConnectionStatus[] = [];
+    const sources = demo ? [this.demo, ...this.providers.filter((p) => p.source === "manual")] : this.providers;
+
+    await Promise.all(
+      sources.map(async (p) => {
+        const status: ConnectionStatus = {
+          source: p.source,
+          label: p.label,
+          configured: p.isConfigured(),
+          readOnly: true,
+          detail: p.describe(),
+        };
+        if (status.configured) {
+          try {
+            accounts.push(...(await p.fetchAccounts()));
+          } catch (e) {
+            status.lastError = e instanceof Error ? e.message : String(e);
+          }
+        }
+        connections.push(status);
+      }),
+    );
+    if (demo) {
+      for (const p of this.providers)
+        if (p.source !== "manual")
+          connections.push({ source: p.source, label: p.label, configured: false, readOnly: true, detail: p.describe() });
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    let history;
+    if (demo) {
+      history = demoHistory(accounts);
+    } else {
+      const snap = snapshotOf(accounts, today);
+      // N'écrase pas le point du jour avec un total partiel si une source a échoué.
+      if (!connections.some((c) => c.lastError)) {
+        this.store.update((d) => {
+          d.history = upsertSnapshot(d.history, snap);
+        });
+      }
+      history = upsertSnapshot(this.store.read().history, snap);
+    }
+
+    const order = (c: ConnectionStatus) => this.providers.findIndex((p) => p.source === c.source);
+    this.last = {
+      demo,
+      accounts: accounts.sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)),
+      history,
+      connections: connections.sort((a, b) => order(a) - order(b)),
+      syncedAt: new Date().toISOString(),
+    };
+    return this.last;
+  }
+}

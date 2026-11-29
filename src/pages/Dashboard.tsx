@@ -1,0 +1,84 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { allocationByClass, change, filterHistory, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { AllocationDonut } from "../components/AllocationDonut.tsx";
+import { NetWorthChart } from "../components/NetWorthChart.tsx";
+import { AccountRow } from "../components/AccountRow.tsx";
+import { fmt } from "../format.ts";
+import { Amount } from "../privacy.tsx";
+import { usePortfolio } from "../usePortfolio.tsx";
+
+const RANGES: Range[] = ["1M", "6M", "1A", "TOUT"];
+
+export function Delta({ abs, pct }: { abs: number; pct?: number }) {
+  const dir = abs > 0 ? "up" : abs < 0 ? "down" : "";
+  return (
+    <span className={`delta ${dir}`}>
+      {abs > 0 ? "▲ " : abs < 0 ? "▼ " : ""}
+      <Amount value={abs} format={fmt.signedEur} />
+      {pct !== undefined && <span className="num"> ({fmt.pct(pct)})</span>}
+    </span>
+  );
+}
+
+export function Dashboard() {
+  const { data } = usePortfolio();
+  const [range, setRange] = useState<Range>("1A");
+  const accounts = data!.accounts;
+  const t = totals(accounts);
+  const byClass = useMemo(() => allocationByClass(accounts), [accounts]);
+  const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
+  const ch = change(series);
+  const gain = unrealizedGain(accounts);
+  const top = accounts.filter((a) => a.kind !== "loan").slice(0, 6);
+
+  return (
+    <div className="grid">
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <div className="hero-label">Patrimoine net</div>
+            <div className="hero-value"><Amount value={t.net} format={fmt.eur} /></div>
+            <Delta abs={ch.abs} pct={ch.pct} />
+            <span className="muted small"> sur {range === "TOUT" ? "toute la période" : range === "1A" ? "1 an" : range === "6M" ? "6 mois" : "1 mois"}</span>
+          </div>
+          <div className="segmented" role="group" aria-label="Période">
+            {RANGES.map((r) => (
+              <button key={r} aria-pressed={r === range} onClick={() => setRange(r)}>
+                {r === "TOUT" ? "Tout" : r}
+              </button>
+            ))}
+          </div>
+        </div>
+        {series.length > 1 ? (
+          <NetWorthChart history={series} />
+        ) : (
+          <div className="empty">La courbe apparaîtra après quelques jours de synchronisation.</div>
+        )}
+        <div className="hero-sub">
+          <span>Actifs bruts <b><Amount value={t.assets} format={fmt.eur} /></b></span>
+          <span>Dettes <b><Amount value={t.liabilities} format={fmt.eur} /></b></span>
+          {gain.cost > 0 && (
+            <span>
+              Plus-values latentes <Delta abs={gain.gain} pct={gain.gain / gain.cost} />
+            </span>
+          )}
+        </div>
+      </section>
+
+      <div className="grid grid-2">
+        <section className="card">
+          <div className="card-head">
+            <h2>Principaux comptes</h2>
+            <Link to="/comptes" className="small muted">Tout voir</Link>
+          </div>
+          {top.map((a) => <AccountRow key={a.id} account={a} total={t.assets} />)}
+        </section>
+        <section className="card">
+          <h2>Répartition</h2>
+          <AllocationDonut byClass={byClass} />
+        </section>
+      </div>
+    </div>
+  );
+}
