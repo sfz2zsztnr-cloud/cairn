@@ -13,8 +13,8 @@ assurance-vie, crypto, immobilier, crédits) dans un seul tableau de bord : patr
 | Binance | Clé API « Enable Reading » seulement | Lire les soldes. L'app **refuse** une clé qui autorise trading ou retrait. |
 | Immobilier, courtier non couvert, prêt perso | Saisie manuelle | — |
 
-Les cours crypto viennent de l'API publique CoinGecko. Tout est stocké localement dans
-`data/store.json` (droits 600) et le serveur n'écoute que sur `127.0.0.1`.
+Les cours crypto viennent de l'API publique CoinGecko. En local, tout est stocké dans
+`data/store.json` (droits 600) ; en ligne, dans Cloudflare KV.
 
 ## Démarrer
 
@@ -23,7 +23,12 @@ npm install
 npm run dev        # API sur :3001, interface sur http://localhost:5173
 ```
 
-### Sur votre téléphone
+### En ligne, gratuitement (téléphone sans ordinateur)
+
+Voir **[DEPLOIEMENT.md](DEPLOIEMENT.md)** : Cloudflare Workers (gratuit, HTTPS, synchronisation
+automatique quotidienne), installable sur l'écran d'accueil du téléphone.
+
+### Sur le téléphone, via l'ordinateur (Wi-Fi local)
 
 ```bash
 npm run mobile
@@ -63,11 +68,12 @@ npm run build && npm start   # version de production sur http://localhost:3001
 
 ```
 shared/     types et calculs purs (répartition, totaux, plus-values, historique)
-server/     API Express
+server/     API (Hono) : la même app tourne sous Node (node.ts) et Cloudflare Workers (worker.ts)
   providers/  une classe par source, toutes derrière l'interface AccountProvider (lecture seule)
-  services/   stockage JSON, cours crypto, agrégation + historique
+  services/   stockage (fichier ou KV), cours crypto, agrégation + historique
 src/        interface React (Vite, Recharts)
 tests/      Vitest
 ```
 
 Ajouter une source = écrire une classe `AccountProvider` et l'enregistrer dans `server/app.ts`.
+Toute la cryptographie passe par WebCrypto (`server/crypto.ts`) pour fonctionner aux deux endroits.

@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { hmac, toHex } from "../crypto.ts";
 import type { Account } from "../../shared/types.ts";
 import type { AccountProvider } from "./AccountProvider.ts";
 import { cryptoAccount } from "./cryptoAccount.ts";
@@ -18,7 +18,7 @@ export class BinanceProvider implements AccountProvider {
 
   private async signedGet<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const query = new URLSearchParams({ ...params, timestamp: String(Date.now()) }).toString();
-    const signature = createHmac("sha256", this.creds.secret!).update(query).digest("hex");
+    const signature = toHex(await hmac("SHA-256", this.creds.secret!, query));
     const res = await fetch(`https://api.binance.com${path}?${query}&signature=${signature}`, {
       headers: { "X-MBX-APIKEY": this.creds.key! },
     });

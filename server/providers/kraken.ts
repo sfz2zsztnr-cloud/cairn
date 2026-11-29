@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { fromBase64, hmac, sha256, toBase64 } from "../crypto.ts";
 import type { Account } from "../../shared/types.ts";
 import type { AccountProvider } from "./AccountProvider.ts";
 import { cryptoAccount } from "./cryptoAccount.ts";
@@ -12,11 +12,13 @@ export function normalizeKrakenAsset(raw: string): string {
   return KRAKEN_ALIASES[s] ?? s;
 }
 
-export function krakenSignature(path: string, nonce: string, body: string, secret: string): string {
-  const sha = createHash("sha256").update(nonce + body).digest();
-  return createHmac("sha512", Buffer.from(secret, "base64"))
-    .update(Buffer.concat([Buffer.from(path), sha]))
-    .digest("base64");
+export async function krakenSignature(path: string, nonce: string, body: string, secret: string): Promise<string> {
+  const digest = new Uint8Array(await sha256(nonce + body));
+  const pathBytes = new TextEncoder().encode(path);
+  const msg = new Uint8Array(pathBytes.length + digest.length);
+  msg.set(pathBytes);
+  msg.set(digest, pathBytes.length);
+  return toBase64(await hmac("SHA-512", fromBase64(secret), msg));
 }
 
 /** Kraken, avec une clé API limitée à « Query Funds ». */
@@ -40,7 +42,7 @@ export class KrakenProvider implements AccountProvider {
       method: "POST",
       headers: {
         "API-Key": this.creds.key!,
-        "API-Sign": krakenSignature(path, nonce, body, this.creds.secret!),
+        "API-Sign": await krakenSignature(path, nonce, body, this.creds.secret!),
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body,

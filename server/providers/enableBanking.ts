@@ -1,7 +1,6 @@
-import { readFileSync, existsSync } from "node:fs";
 import { importPKCS8, SignJWT } from "jose";
 import type { Account, AccountKind } from "../../shared/types.ts";
-import type { BankSession, JsonStore } from "../services/store.ts";
+import type { BankSession, Store } from "../services/store.ts";
 import type { AccountProvider } from "./AccountProvider.ts";
 
 /**
@@ -15,20 +14,24 @@ export class EnableBankingProvider implements AccountProvider {
   readonly label = "Banques (Enable Banking, DSP2)";
 
   constructor(
-    private readonly cfg: { appId?: string; keyPath: string; apiUrl: string },
-    private readonly store: JsonStore,
+    private readonly cfg: { appId?: string; privateKey?: string; apiUrl: string },
+    private readonly store: Store,
   ) {}
 
   isConfigured() {
-    return Boolean(this.cfg.appId && existsSync(this.cfg.keyPath));
+    return Boolean(this.cfg.appId && this.cfg.privateKey);
   }
   describe() {
-    const n = this.store.read().bankSessions.length;
-    return `Accès DSP2 en lecture seule. ${n} banque${n > 1 ? "s" : ""} connectée${n > 1 ? "s" : ""}.`;
+    return "Accès DSP2 en lecture seule, consentement donné sur le site de votre banque.";
   }
 
   private async token(): Promise<string> {
-    const key = await importPKCS8(readFileSync(this.cfg.keyPath, "utf8"), "RS256");
+    if (this.cfg.privateKey!.includes("BEGIN RSA PRIVATE KEY")) {
+      throw new Error(
+        "Enable Banking : clé au format PKCS#1. Convertissez-la : openssl pkcs8 -topk8 -nocrypt -in cle.pem",
+      );
+    }
+    const key = await importPKCS8(this.cfg.privateKey!, "RS256");
     const now = Math.floor(Date.now() / 1000);
     return new SignJWT({})
       .setProtectedHeader({ alg: "RS256", typ: "JWT", kid: this.cfg.appId! })
@@ -98,7 +101,7 @@ export class EnableBankingProvider implements AccountProvider {
         currency: a.currency,
       })),
     };
-    this.store.update((d) => {
+    await this.store.update((d) => {
       d.bankSessions = [...d.bankSessions.filter((s) => s.bank !== session.bank), session];
     });
     return session;
@@ -106,7 +109,7 @@ export class EnableBankingProvider implements AccountProvider {
 
   async revoke(sessionId: string) {
     await this.call("DELETE", `/sessions/${encodeURIComponent(sessionId)}`).catch(() => undefined);
-    this.store.update((d) => {
+    await this.store.update((d) => {
       d.bankSessions = d.bankSessions.filter((s) => s.sessionId !== sessionId);
     });
   }
@@ -114,7 +117,7 @@ export class EnableBankingProvider implements AccountProvider {
   async fetchAccounts(): Promise<Account[]> {
     const out: Account[] = [];
     const now = new Date().toISOString();
-    for (const s of this.store.read().bankSessions) {
+    for (const s of (await this.store.read()).bankSessions) {
       if (s.validUntil < now) continue;
       for (const a of s.accounts) {
         const r = await this.call<{

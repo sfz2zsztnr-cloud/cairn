@@ -11,8 +11,8 @@ const HOW_TO: Record<string, { title: string; steps: string[] }> = {
     steps: [
       "Créez un compte gratuit sur enablebanking.com, puis une application en mode « restricted » (réservé à vos propres comptes).",
       "Déclarez l'URL de retour : APP_URL/api/banks/callback.",
-      "Placez la clé privée dans data/enablebanking.pem et l'identifiant d'application dans ENABLEBANKING_APP_ID (.env).",
-      "Redémarrez, puis choisissez votre banque ci-dessous : vous vous authentifiez sur le site de la banque, jamais ici.",
+      "Renseignez ENABLEBANKING_APP_ID et ENABLEBANKING_PRIVATE_KEY (contenu du fichier .pem) dans les variables de l'app.",
+      "Puis choisissez votre banque ci-dessous : vous vous authentifiez sur le site de la banque, jamais ici.",
     ],
   },
   kraken: {
@@ -20,7 +20,7 @@ const HOW_TO: Record<string, { title: string; steps: string[] }> = {
     steps: [
       "Kraken → Settings → API → Create API key.",
       "Cochez uniquement « Query Funds ». Laissez décochés Deposit, Withdraw, Trade, Staking.",
-      "Renseignez KRAKEN_API_KEY et KRAKEN_API_SECRET dans .env, puis redémarrez.",
+      "Renseignez KRAKEN_API_KEY et KRAKEN_API_SECRET dans les variables de l'app.",
     ],
   },
   binance: {
@@ -28,7 +28,7 @@ const HOW_TO: Record<string, { title: string; steps: string[] }> = {
     steps: [
       "Binance → Gestion des API → Créer une clé « générée par le système ».",
       "Gardez uniquement « Enable Reading ». L'application refuse toute clé qui autorise le trading ou les retraits.",
-      "Renseignez BINANCE_API_KEY et BINANCE_API_SECRET dans .env, puis redémarrez.",
+      "Renseignez BINANCE_API_KEY et BINANCE_API_SECRET dans les variables de l'app.",
     ],
   },
 };
@@ -59,7 +59,7 @@ export function Connections() {
         <ul className="steps">
           <li>Les banques passent par un prestataire agréé DSP2 (service d'information sur les comptes). Vous donnez votre consentement sur le site de votre banque ; Cairn ne voit ni ne stocke jamais vos identifiants. Ce type d'accès ne permet techniquement aucun virement.</li>
           <li>Les plateformes crypto utilisent des clés API limitées à la lecture, que vous créez et pouvez révoquer à tout moment.</li>
-          <li>Tout est stocké localement sur votre machine (<code>data/store.json</code>). Le serveur n'écoute que sur 127.0.0.1 par défaut.</li>
+          <li>Les variables se règlent dans <code>.env</code> sur l'ordinateur, ou dans Cloudflare → votre Worker → Settings → Variables and Secrets pour la version en ligne.</li>
         </ul>
       </section>
 

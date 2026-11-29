@@ -5,16 +5,19 @@
   "type": "module",
   "description": "Suivi de patrimoine personnel, connexions en lecture seule",
   "scripts": {
-    "dev": "concurrently -k -n api,web \"tsx watch server/index.ts\" \"vite\"",
+    "dev": "concurrently -k -n api,web \"tsx watch server/node.ts\" \"vite\"",
     "build": "tsc --noEmit && vite build",
-    "start": "tsx server/index.ts",
+    "start": "tsx server/node.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "mobile": "vite build && tsx server/index.ts --lan"
+    "mobile": "vite build && tsx server/node.ts --lan",
+    "deploy": "vite build && wrangler deploy",
+    "cf:dev": "vite build && wrangler dev"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0",
+    "hono": "^4.13.23",
     "jose": "^6.2.18",
     "qrcode-terminal": "^0.12.0",
     "react": "^19.3.1",
@@ -23,7 +26,7 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^26.6.11",
     "@types/qrcode-terminal": "^0.12.2",
     "@types/react": "^19.3.3",
@@ -33,6 +36,7 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
   }
 }

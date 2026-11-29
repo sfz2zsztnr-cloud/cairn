@@ -1,97 +1,105 @@
-import { randomBytes } from "node:crypto";
-import express, { type Request, type Response, type NextFunction } from "express";
-import { config } from "./config.ts";
-import { JsonStore } from "./services/store.ts";
+import { Hono } from "hono";
+import type { Config } from "./config.ts";
+import { installAuth } from "./auth.ts";
+import { randomToken } from "./crypto.ts";
+import type { Store } from "./services/store.ts";
 import { PortfolioService } from "./services/portfolioService.ts";
 import { EnableBankingProvider } from "./providers/enableBanking.ts";
 import { KrakenProvider } from "./providers/kraken.ts";
 import { BinanceProvider } from "./providers/binance.ts";
 import { ManualProvider, validateManualInput } from "./providers/manual.ts";
-import { installAuth } from "./auth.ts";
 
-export function createApp(cfg = config) {
-  const store = new JsonStore(cfg.dataDir);
+/**
+ * L'API, indépendante de l'hébergement : la même app tourne sous Node (ordinateur)
+ * et sous Cloudflare Workers (en ligne, gratuit).
+ */
+export function createApp(cfg: Config, store: Store) {
   const bank = new EnableBankingProvider(cfg.enableBanking, store);
   const manual = new ManualProvider(store);
   const providers = [bank, new KrakenProvider(cfg.kraken), new BinanceProvider(cfg.binance), manual];
   const portfolio = new PortfolioService(providers, store, cfg.demoMode);
-  const pendingStates = new Map<string, number>();
 
-  const app = express();
-  app.use(express.json({ limit: "20kb" }));
-  app.disable("x-powered-by");
-  installAuth(app, store, cfg.accessCode);
+  const app = new Hono();
 
-  const wrap =
-    (fn: (req: Request, res: Response) => Promise<unknown>) =>
-    (req: Request, res: Response, next: NextFunction) =>
-      fn(req, res).catch(next);
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("X-Frame-Options", "DENY");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Referrer-Policy", "no-referrer");
+    if (cfg.publicDeploy) c.header("Strict-Transport-Security", "max-age=31536000");
+  });
 
-  app.get("/api/portfolio", wrap(async (_req, res) => res.json(await portfolio.get())));
-  app.post("/api/sync", wrap(async (_req, res) => res.json(await portfolio.get(true))));
+  installAuth(app, store, cfg.accessCode, cfg.publicDeploy);
+
+  app.get("/api/portfolio", async (c) => c.json(await portfolio.get()));
+  app.post("/api/sync", async (c) => c.json(await portfolio.get(true)));
 
   // --- Saisie manuelle -------------------------------------------------------
-  app.post("/api/manual-assets", (req, res) => {
-    const a = manual.add(validateManualInput(req.body));
+  app.post("/api/manual-assets", async (c) => {
+    const a = await manual.add(validateManualInput(await c.req.json()));
     portfolio.invalidate();
-    res.status(201).json(a);
+    return c.json(a, 201);
   });
-  app.put("/api/manual-assets/:id", (req, res) => {
-    const a = manual.update(String(req.params.id), validateManualInput(req.body));
+  app.put("/api/manual-assets/:id", async (c) => {
+    const a = await manual.update(c.req.param("id"), validateManualInput(await c.req.json()));
     portfolio.invalidate();
-    a ? res.json(a) : res.status(404).json({ error: "Introuvable" });
+    return a ? c.json(a) : c.json({ error: "Introuvable" }, 404);
   });
-  app.delete("/api/manual-assets/:id", (req, res) => {
-    manual.remove(String(req.params.id));
+  app.delete("/api/manual-assets/:id", async (c) => {
+    await manual.remove(c.req.param("id"));
     portfolio.invalidate();
-    res.status(204).end();
+    return c.body(null, 204);
   });
 
   // --- Banques (DSP2) --------------------------------------------------------
-  const requireBank = (_req: Request, res: Response, next: NextFunction) =>
-    bank.isConfigured()
-      ? next()
-      : res.status(400).json({ error: "Enable Banking n'est pas configuré (voir .env.example)." });
+  const notConfigured = { error: "Enable Banking n'est pas configuré (voir le guide)." };
 
-  app.get("/api/banks", requireBank, wrap(async (req, res) =>
-    res.json(await bank.listBanks(String(req.query.country ?? "FR"))),
-  ));
-  app.get("/api/banks/sessions", (_req, res) =>
-    res.json(store.read().bankSessions.map(({ sessionId, bank, validUntil, accounts }) => ({
+  app.get("/api/banks", async (c) => {
+    if (!bank.isConfigured()) return c.json(notConfigured, 400);
+    return c.json(await bank.listBanks(c.req.query("country") ?? "FR"));
+  });
+  app.get("/api/banks/sessions", async (c) =>
+    c.json((await store.read()).bankSessions.map(({ sessionId, bank, validUntil, accounts }) => ({
       sessionId, bank, validUntil, accounts: accounts.length,
     }))),
   );
-  app.post("/api/banks/connect", requireBank, wrap(async (req, res) => {
-    const { bank: name, country } = req.body as { bank?: string; country?: string };
-    if (!name) return res.status(400).json({ error: "Banque requise" });
-    const state = randomBytes(16).toString("hex");
-    pendingStates.set(state, Date.now());
-    const url = await bank.startAuthorization(
-      name, country ?? "FR", state, `${cfg.appUrl}/api/banks/callback`,
-    );
-    res.json({ url });
-  }));
-  app.get("/api/banks/callback", wrap(async (req, res) => {
-    const { code, state, error } = req.query as Record<string, string | undefined>;
-    const issued = state ? pendingStates.get(state) : undefined;
-    if (state) pendingStates.delete(state);
-    if (error || !code || !issued || Date.now() - issued > 15 * 60_000) {
-      return res.redirect(`${cfg.appUrl}/connexions?erreur=${encodeURIComponent(error ?? "consentement")}`);
+  app.post("/api/banks/connect", async (c) => {
+    if (!bank.isConfigured()) return c.json(notConfigured, 400);
+    const { bank: name, country } = (await c.req.json()) as { bank?: string; country?: string };
+    if (!name) return c.json({ error: "Banque requise" }, 400);
+    const state = randomToken(16);
+    const now = Date.now();
+    await store.update((d) => {
+      d.pendingBankStates = [...d.pendingBankStates.filter((p) => p.at > now - 15 * 60_000), { state, at: now }];
+    });
+    const url = await bank.startAuthorization(name, country ?? "FR", state, `${cfg.appUrl}/api/banks/callback`);
+    return c.json({ url });
+  });
+  app.get("/api/banks/callback", async (c) => {
+    const { code, state, error } = c.req.query();
+    let valid = false;
+    const now = Date.now();
+    await store.update((d) => {
+      valid = Boolean(state && d.pendingBankStates.some((p) => p.state === state && p.at > now - 15 * 60_000));
+      d.pendingBankStates = d.pendingBankStates.filter((p) => p.state !== state);
+    });
+    if (error || !code || !valid) {
+      return c.redirect(`${cfg.appUrl}/connexions?erreur=${encodeURIComponent(error ?? "consentement")}`);
     }
     await bank.completeAuthorization(code);
     portfolio.invalidate();
-    res.redirect(`${cfg.appUrl}/connexions?ok=1`);
-  }));
-  app.delete("/api/banks/sessions/:id", wrap(async (req, res) => {
-    await bank.revoke(String(req.params.id));
+    return c.redirect(`${cfg.appUrl}/connexions?ok=1`);
+  });
+  app.delete("/api/banks/sessions/:id", async (c) => {
+    await bank.revoke(c.req.param("id"));
     portfolio.invalidate();
-    res.status(204).end();
-  }));
-
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const message = err instanceof Error ? err.message : "Erreur";
-    res.status(message.startsWith("Enable Banking") ? 502 : 400).json({ error: message });
+    return c.body(null, 204);
   });
 
-  return app;
+  app.onError((err, c) => {
+    const message = err instanceof Error ? err.message : "Erreur";
+    return c.json({ error: message }, message.startsWith("Enable Banking") ? 502 : 400);
+  });
+
+  return { app, portfolio };
 }

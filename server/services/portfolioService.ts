@@ -2,7 +2,7 @@ import type { Account, ConnectionStatus, PortfolioResponse } from "../../shared/
 import { snapshotOf, upsertSnapshot } from "../../shared/portfolio.ts";
 import type { AccountProvider } from "../providers/AccountProvider.ts";
 import { demoHistory, DemoProvider } from "../providers/demo.ts";
-import type { JsonStore } from "./store.ts";
+import type { Store } from "./store.ts";
 
 const CACHE_MS = 15 * 60_000;
 
@@ -16,7 +16,7 @@ export class PortfolioService {
 
   constructor(
     private readonly providers: AccountProvider[],
-    private readonly store: JsonStore,
+    private readonly store: Store,
     private readonly forceDemo: boolean,
   ) {}
 
@@ -75,11 +75,11 @@ export class PortfolioService {
       const snap = snapshotOf(accounts, today);
       // N'écrase pas le point du jour avec un total partiel si une source a échoué.
       if (!connections.some((c) => c.lastError)) {
-        this.store.update((d) => {
+        await this.store.update((d) => {
           d.history = upsertSnapshot(d.history, snap);
         });
       }
-      history = upsertSnapshot(this.store.read().history, snap);
+      history = upsertSnapshot((await this.store.read()).history, snap);
     }
 
     const order = (c: ConnectionStatus) => this.providers.findIndex((p) => p.source === c.source);

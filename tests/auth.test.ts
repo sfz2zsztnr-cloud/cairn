@@ -1,57 +1,37 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../server/app.ts";
-import { config } from "../server/config.ts";
+import { describe, expect, it } from "vitest";
+import { testApp } from "./helpers.ts";
 
-let base = "";
-let close = () => {};
-
-beforeAll(async () => {
-  const app = createApp({
-    ...config,
-    dataDir: mkdtempSync(join(tmpdir(), "cairn-auth-")),
-    accessCode: "424242",
-    enableBanking: { ...config.enableBanking, appId: undefined },
-    kraken: {},
-    binance: {},
-  });
-  const server = app.listen(0);
-  await new Promise((r) => server.once("listening", r));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  close = () => server.close();
-});
-afterAll(() => close());
-
-const login = (code: string) =>
-  fetch(`${base}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
-  });
+const CODE = "correct-horse-battery";
 
 describe("code d'accès", () => {
   it("bloque les données sans session", async () => {
-    expect((await fetch(`${base}/api/portfolio`)).status).toBe(401);
-    expect(await (await fetch(`${base}/api/auth/status`)).json()).toEqual({ required: true, authenticated: false });
+    const { call } = testApp({ ACCESS_CODE: CODE });
+    expect((await call("/api/portfolio")).status).toBe(401);
+    expect(await (await call("/api/auth/status")).json()).toEqual({ required: true, authenticated: false });
   });
 
-  it("ouvre une session avec le bon code", async () => {
-    const res = await login("424242");
+  it("ouvre puis ferme une session avec le bon code", async () => {
+    const { call } = testApp({ ACCESS_CODE: CODE, PUBLIC_DEPLOY: "true" });
+    const res = await call("/api/auth/login", { method: "POST", json: { code: CODE } });
     expect(res.status).toBe(200);
     const cookie = res.headers.get("set-cookie")!;
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Strict/);
+    expect(cookie).toMatch(/Secure/);
     const token = cookie.split(";")[0];
-    expect((await fetch(`${base}/api/portfolio`, { headers: { cookie: token } })).status).toBe(200);
-    await fetch(`${base}/api/auth/logout`, { method: "POST", headers: { cookie: token } });
-    expect((await fetch(`${base}/api/portfolio`, { headers: { cookie: token } })).status).toBe(401);
+    expect((await call("/api/portfolio", { headers: { cookie: token } })).status).toBe(200);
+    await call("/api/auth/logout", { method: "POST", headers: { cookie: token } });
+    expect((await call("/api/portfolio", { headers: { cookie: token } })).status).toBe(401);
   });
 
-  it("verrouille après 5 codes faux", async () => {
-    for (let i = 0; i < 5; i++) expect((await login("000000")).status).toBe(401);
-    expect((await login("424242")).status).toBe(429);
+  it("verrouille tout le monde après 10 codes faux, sans couper les sessions ouvertes", async () => {
+    const { call } = testApp({ ACCESS_CODE: CODE });
+    const ok = await call("/api/auth/login", { method: "POST", json: { code: CODE } });
+    const token = ok.headers.get("set-cookie")!.split(";")[0];
+    for (let i = 0; i < 10; i++) {
+      expect((await call("/api/auth/login", { method: "POST", json: { code: "faux" } })).status).toBe(401);
+    }
+    expect((await call("/api/auth/login", { method: "POST", json: { code: CODE } })).status).toBe(429);
+    expect((await call("/api/portfolio", { headers: { cookie: token } })).status).toBe(200);
   });
 });

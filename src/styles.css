@@ -237,7 +237,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
 .login-card h1 { margin: 0; font-size: 22px; }
 .login-card p { margin: 0; }
 .code-input {
-  width: 100%; text-align: center; font-size: 26px; letter-spacing: 0.4em; font-variant-numeric: tabular-nums;
+  width: 100%; text-align: center; font-size: 20px; letter-spacing: 0.15em; font-variant-numeric: tabular-nums;
   border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; padding: 10px;
 }
 

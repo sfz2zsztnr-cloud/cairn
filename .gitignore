@@ -5,3 +5,5 @@ data/*.json
 data/*.pem
 !data/.gitkeep
 data/*.txt
+.dev.vars
+.wrangler

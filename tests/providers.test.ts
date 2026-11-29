@@ -4,8 +4,8 @@ import { pickBalance } from "../server/providers/enableBanking.ts";
 import { validateManualInput } from "../server/providers/manual.ts";
 
 describe("Kraken", () => {
-  it("signe comme l'exemple de la documentation officielle", () => {
-    const sig = krakenSignature(
+  it("signe comme l'exemple de la documentation officielle", async () => {
+    const sig = await krakenSignature(
       "/0/private/AddOrder",
       "1616492376594",
       "nonce=1616492376594&ordertype=limit&pair=XBTUSD&price=37500&type=buy&volume=1.25",

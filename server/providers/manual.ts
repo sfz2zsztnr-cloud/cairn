@@ -1,13 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { ACCOUNT_KIND_LABELS, type Account, type AccountKind, type ManualAssetInput } from "../../shared/types.ts";
-import type { JsonStore } from "../services/store.ts";
+import type { Store } from "../services/store.ts";
 import type { AccountProvider } from "./AccountProvider.ts";
 
 /** Biens saisis à la main : immobilier, PEA d'un courtier non couvert, prêt, etc. */
 export class ManualProvider implements AccountProvider {
   readonly source = "manual";
   readonly label = "Saisie manuelle";
-  constructor(private readonly store: JsonStore) {}
+  constructor(private readonly store: Store) {}
 
   isConfigured() {
     return true;
@@ -16,26 +15,28 @@ export class ManualProvider implements AccountProvider {
     return "Biens et comptes que vous saisissez vous-même (immobilier, crédit, courtier non couvert).";
   }
   async fetchAccounts(): Promise<Account[]> {
-    return [...this.store.read().manualAssets];
+    return [...(await this.store.read()).manualAssets];
   }
 
-  add(input: ManualAssetInput): Account {
-    const account = toAccount(randomUUID(), input);
-    this.store.update((d) => d.manualAssets.push(account));
+  async add(input: ManualAssetInput): Promise<Account> {
+    const account = toAccount(crypto.randomUUID(), input);
+    await this.store.update((d) => {
+      d.manualAssets.push(account);
+    });
     return account;
   }
 
-  update(id: string, input: ManualAssetInput): Account | undefined {
+  async update(id: string, input: ManualAssetInput): Promise<Account | undefined> {
     const account = toAccount(id, input);
     let found = false;
-    this.store.update((d) => {
+    await this.store.update((d) => {
       d.manualAssets = d.manualAssets.map((a) => (a.id === `manual:${id}` ? ((found = true), account) : a));
     });
     return found ? account : undefined;
   }
 
-  remove(id: string) {
-    this.store.update((d) => {
+  async remove(id: string) {
+    await this.store.update((d) => {
       d.manualAssets = d.manualAssets.filter((a) => a.id !== `manual:${id}`);
     });
   }

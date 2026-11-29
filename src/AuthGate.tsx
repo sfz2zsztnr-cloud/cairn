@@ -45,16 +45,15 @@ function Login({ onOk }: { onOk: () => void }) {
       >
         <Logo size={44} />
         <h1>Cairn</h1>
-        <p className="muted">Entrez le code d'accès affiché sur votre ordinateur.</p>
+        <p className="muted">Entrez votre code d'accès.</p>
         <input
           className="code-input"
-          inputMode="numeric"
-          autoComplete="one-time-code"
+          type="password"
+          autoComplete="current-password"
           autoFocus
           value={code}
-          onChange={(e) => setCode(e.target.value.trim())}
+          onChange={(e) => setCode(e.target.value)}
           aria-label="Code d'accès"
-          placeholder="••••••"
         />
         {error && <p className="error">{error}</p>}
         <button className="btn btn-primary" disabled={busy || !code} style={{ width: "100%", justifyContent: "center" }}>

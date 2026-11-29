@@ -1,5 +1,3 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
-import { join } from "node:path";
 import type { Account, Snapshot } from "../../shared/types.ts";
 
 export interface BankSession {
@@ -13,41 +11,61 @@ export interface BankSession {
 export interface StoreData {
   history: Snapshot[];
   manualAssets: Account[];
+  /** Consentements DSP2 (identifiants de session révocables, jamais d'identifiants bancaires). */
   bankSessions: BankSession[];
-  /** Sessions de connexion à l'app (hash SHA-256 du jeton, jamais le jeton lui-même). */
+  /** Sessions de l'app : empreinte SHA-256 du jeton, jamais le jeton lui-même. */
   sessions: { hash: string; expiresAt: string }[];
+  /** « state » à usage unique des connexions bancaires en cours (anti-CSRF). */
+  pendingBankStates: { state: string; at: number }[];
+  /** Essais de code ratés récents (horodatages) et verrouillage global. */
+  loginFailures: number[];
+  loginLockedUntil: number;
 }
 
-const EMPTY: StoreData = { history: [], manualAssets: [], bankSessions: [], sessions: [] };
+export const emptyStore = (): StoreData => ({
+  history: [],
+  manualAssets: [],
+  bankSessions: [],
+  sessions: [],
+  pendingBankStates: [],
+  loginFailures: [],
+  loginLockedUntil: 0,
+});
 
-/**
- * Stockage local dans un fichier JSON (lisible seulement par l'utilisateur système).
- * Il ne contient jamais d'identifiant bancaire : seulement des identifiants de session
- * de consentement DSP2, révocables à tout moment, et l'historique des soldes.
- */
-export class JsonStore {
-  private readonly file: string;
-  private data: StoreData;
+/** Un seul document JSON : sur disque en local, dans Cloudflare KV en ligne. */
+export interface Store {
+  read(): Promise<StoreData>;
+  update(fn: (d: StoreData) => void): Promise<StoreData>;
+}
 
-  constructor(dir: string) {
-    mkdirSync(dir, { recursive: true });
-    this.file = join(dir, "store.json");
-    try {
-      this.data = { ...EMPTY, ...JSON.parse(readFileSync(this.file, "utf8")) };
-    } catch {
-      this.data = structuredClone(EMPTY);
-    }
-  }
-
-  read(): Readonly<StoreData> {
+/** Stockage en mémoire (tests). */
+export class MemoryStore implements Store {
+  private data = emptyStore();
+  async read() {
     return this.data;
   }
-
-  update(fn: (d: StoreData) => void): void {
+  async update(fn: (d: StoreData) => void) {
     fn(this.data);
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
-    renameSync(tmp, this.file);
-    chmodSync(this.file, 0o600);
+    return this.data;
+  }
+}
+
+interface KVLike {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+}
+
+/** Stockage Cloudflare KV (offre gratuite : 1 000 écritures/jour, largement suffisant ici). */
+export class KvStore implements Store {
+  constructor(private readonly kv: KVLike, private readonly key = "store") {}
+  async read(): Promise<StoreData> {
+    const raw = await this.kv.get(this.key);
+    return { ...emptyStore(), ...(raw ? JSON.parse(raw) : {}) };
+  }
+  async update(fn: (d: StoreData) => void) {
+    const d = await this.read();
+    fn(d);
+    await this.kv.put(this.key, JSON.stringify(d));
+    return d;
   }
 }
