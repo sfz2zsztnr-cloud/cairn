@@ -123,3 +123,24 @@ export function upsertSnapshot(history: Snapshot[], snap: Snapshot): Snapshot[] 
   const rest = history.filter((s) => s.date !== snap.date);
   return [...rest, snap].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export interface ClassChange {
+  /** Classe d'actifs, ou « liabilities » pour les dettes. */
+  key: AssetClass | "liabilities";
+  /** Effet sur le patrimoine net : une dette qui baisse compte en positif. */
+  abs: number;
+}
+
+/**
+ * Décompose la variation du patrimoine net sur une série par classe d'actifs
+ * (et dettes). La somme des effets égale `change(history).abs`. Les classes sans
+ * variation sont omises ; le reste est trié du plus fort au plus faible effet.
+ */
+export function changeByClass(history: Snapshot[]): ClassChange[] {
+  if (history.length < 2) return [];
+  const first = history[0];
+  const last = history[history.length - 1];
+  const out: ClassChange[] = ASSET_CLASSES.map((c) => ({ key: c, abs: (last.byClass[c] ?? 0) - (first.byClass[c] ?? 0) }));
+  out.push({ key: "liabilities", abs: first.liabilities - last.liabilities });
+  return out.filter((c) => Math.abs(c.abs) >= 0.5).sort((a, b) => Math.abs(b.abs) - Math.abs(a.abs));
+}

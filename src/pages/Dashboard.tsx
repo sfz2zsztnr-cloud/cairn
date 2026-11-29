@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { allocationByClass, change, filterHistory, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { allocationByClass, change, changeByClass, filterHistory, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
 import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
+import { ChangeBreakdown } from "../components/ChangeBreakdown.tsx";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
 
 const RANGES: Range[] = ["1M", "6M", "1A", "TOUT"];
+const RANGE_LABEL: Record<Range, string> = { "1M": "1 mois", "6M": "6 mois", "1A": "1 an", TOUT: "toute la période" };
 
 export function Delta({ abs, pct }: { abs: number; pct?: number }) {
   const dir = abs > 0 ? "up" : abs < 0 ? "down" : "";
@@ -29,6 +31,7 @@ export function Dashboard() {
   const byClass = useMemo(() => allocationByClass(accounts), [accounts]);
   const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
   const ch = change(series);
+  const breakdown = useMemo(() => changeByClass(series), [series]);
   const gain = unrealizedGain(accounts);
   const top = accounts.filter((a) => a.kind !== "loan").slice(0, 6);
 
@@ -40,7 +43,7 @@ export function Dashboard() {
             <div className="hero-label">Patrimoine net</div>
             <div className="hero-value"><Amount value={t.net} format={fmt.eur} /></div>
             <Delta abs={ch.abs} pct={ch.pct} />
-            <span className="muted small"> sur {range === "TOUT" ? "toute la période" : range === "1A" ? "1 an" : range === "6M" ? "6 mois" : "1 mois"}</span>
+            <span className="muted small"> sur {RANGE_LABEL[range]}</span>
           </div>
           <div className="segmented" role="group" aria-label="Période">
             {RANGES.map((r) => (
@@ -65,6 +68,16 @@ export function Dashboard() {
           )}
         </div>
       </section>
+
+      {series.length > 1 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>D'où vient la variation</h2>
+            <span className="small muted">sur {RANGE_LABEL[range]}</span>
+          </div>
+          <ChangeBreakdown items={breakdown} />
+        </section>
+      )}
 
       <div className="grid grid-2">
         <section className="card">

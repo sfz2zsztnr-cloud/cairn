@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "../shared/types.ts";
-import { allocationByClass, change, filterHistory, netOf, snapshotOf, totals, unrealizedGain, upsertSnapshot } from "../shared/portfolio.ts";
+import { allocationByClass, change, changeByClass, filterHistory, netOf, snapshotOf, totals, unrealizedGain, upsertSnapshot } from "../shared/portfolio.ts";
 import { demoAccounts, demoHistory } from "../server/providers/demo.ts";
 
 const acc = (p: Partial<Account>): Account => ({
@@ -56,5 +56,31 @@ describe("portfolio", () => {
     const h = demoHistory(accounts);
     expect(netOf(h[h.length - 1])).toBeCloseTo(totals(accounts).net, 6);
     expect(h[0].liabilities).toBeGreaterThan(h[h.length - 1].liabilities);
+  });
+});
+
+describe("changeByClass", () => {
+  const snap = (date: string, byClass: Partial<Record<string, number>>, liabilities = 0) =>
+    ({ date, byClass: { ...Object.fromEntries(["cash", "stocks", "life_insurance", "metals", "real_estate", "valuables", "crypto", "other"].map((c) => [c, 0])), ...byClass }, liabilities }) as never;
+
+  it("décompose la variation par classe, dettes comprises, et retombe sur le total", () => {
+    const h = [snap("2026-01-01", { cash: 1000, stocks: 5000, crypto: 800 }, 10_000), snap("2026-06-01", { cash: 1200, stocks: 4500, crypto: 800 }, 9_000)];
+    const r = changeByClass(h);
+    expect(r).toEqual([
+      { key: "liabilities", abs: 1000 },
+      { key: "stocks", abs: -500 },
+      { key: "cash", abs: 200 },
+    ]);
+    expect(r.reduce((s, c) => s + c.abs, 0)).toBeCloseTo(change(h).abs);
+  });
+
+  it("renvoie une liste vide sans au moins deux points", () => {
+    expect(changeByClass([])).toEqual([]);
+    expect(changeByClass([snap("2026-01-01", { cash: 1 })])).toEqual([]);
+  });
+
+  it("reste cohérent avec la démo", () => {
+    const h = demoHistory(demoAccounts());
+    expect(changeByClass(h).reduce((s, c) => s + c.abs, 0)).toBeCloseTo(change(h).abs, 0);
   });
 });
