@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-01 · Export CSV
+
+Deux nouveaux boutons : « Exporter mes comptes (CSV) » en bas de l'onglet Comptes et « Exporter toutes les lignes (CSV) » sous les placements. Sur iPhone, la feuille de partage s'ouvre pour enregistrer le fichier dans Fichiers ou l'envoyer par mail ; il s'ouvre directement dans Excel ou Numbers (accents, virgules et dettes en négatif inclus).
+
 ## 2026-11-29 · D'où vient la variation
 
 Sur la Synthèse, une nouvelle carte sous la courbe montre ce qui a fait bouger ton patrimoine sur la période choisie (1 mois, 6 mois, 1 an, tout) : Bourse, crypto, immobilier, dettes remboursées… avec une barre verte ou rouge par classe, de la plus forte à la plus faible.

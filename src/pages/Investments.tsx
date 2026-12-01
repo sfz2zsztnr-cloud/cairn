@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type AssetClass } from "../../shared/types.ts";
+import { csvFileName, positionsCsv } from "../../shared/csv.ts";
 import { unrealizedGain } from "../../shared/portfolio.ts";
+import { saveTextFile } from "../download.ts";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -94,6 +96,11 @@ export function Investments() {
               </tbody>
             </table>
           </div>
+        )}
+        {rows.length > 0 && (
+          <button className="btn btn-ghost export-btn" onClick={() => saveTextFile(csvFileName("lignes"), positionsCsv(data!.accounts))}>
+            Exporter toutes les lignes (CSV)
+          </button>
         )}
       </section>
     </>

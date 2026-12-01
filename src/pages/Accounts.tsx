@@ -1,6 +1,8 @@
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type Account, type AssetClass } from "../../shared/types.ts";
 import { assetClassOf, totals } from "../../shared/portfolio.ts";
+import { accountsCsv, csvFileName } from "../../shared/csv.ts";
 import { AccountRow } from "../components/AccountRow.tsx";
+import { saveTextFile } from "../download.ts";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { useUi } from "../ui.tsx";
@@ -40,6 +42,9 @@ export function Accounts() {
           <b>Ajouter un actif</b>
           <span className="muted small"> Montre, or, PEA, bien immobilier, crédit…</span>
         </span>
+      </button>
+      <button className="btn btn-ghost export-btn" onClick={() => saveTextFile(csvFileName("comptes"), accountsCsv(accounts))}>
+        Exporter mes comptes (CSV)
       </button>
     </div>
   );
