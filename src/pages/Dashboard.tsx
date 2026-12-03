@@ -16,7 +16,7 @@ export function Delta({ abs, pct }: { abs: number; pct?: number }) {
   const dir = abs > 0 ? "up" : abs < 0 ? "down" : "";
   return (
     <span className={`delta ${dir}`}>
-      {abs > 0 ? "▲ " : abs < 0 ? "▼ " : ""}
+      {abs !== 0 && <span className="delta-arrow" aria-hidden="true">{abs > 0 ? "▲ " : "▼ "}</span>}
       <Amount value={abs} format={fmt.signedEur} />
       {pct !== undefined && <span className="num"> ({fmt.pct(pct)})</span>}
     </span>

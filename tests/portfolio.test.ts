@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "../shared/types.ts";
-import { allocationByClass, change, changeByClass, filterHistory, netOf, snapshotOf, totals, unrealizedGain, upsertSnapshot } from "../shared/portfolio.ts";
+import { allocationByClass, change, changeByClass, filterHistory, netOf, positionRows, snapshotOf, totals, unrealizedGain, upsertSnapshot } from "../shared/portfolio.ts";
 import { demoAccounts, demoHistory } from "../server/providers/demo.ts";
 
 const acc = (p: Partial<Account>): Account => ({
@@ -82,5 +82,29 @@ describe("changeByClass", () => {
   it("reste cohérent avec la démo", () => {
     const h = demoHistory(demoAccounts());
     expect(changeByClass(h).reduce((s, c) => s + c.abs, 0)).toBeCloseTo(change(h).abs, 0);
+  });
+});
+
+describe("positionRows", () => {
+  it("calcule prix de revient, plus-value et poids, hors liquidités", () => {
+    const rows = positionRows([
+      acc({ id: "pea", name: "PEA", institution: "Bourse Direct", kind: "pea", balance: 1000, positions: [
+        { symbol: "CW8", name: "World", quantity: 2, unitCost: 250, unitPrice: 300, value: 600, assetClass: "stocks" },
+        { symbol: "EUR", name: "Espèces", quantity: 100, unitPrice: 1, value: 100, assetClass: "cash" },
+      ] }),
+      acc({ id: "k", name: "Kraken", kind: "crypto_exchange", balance: 200, positions: [
+        { symbol: "BTC", name: "Bitcoin", quantity: 0.01, unitPrice: 20000, value: 200, assetClass: "crypto" },
+      ] }),
+    ]);
+    expect(rows.map((r) => r.key)).toEqual(["pea:CW8", "k:BTC"]);
+    const [cw8, btc] = rows;
+    expect(cw8).toMatchObject({ cost: 500, gain: 100, gainPct: 0.2, weight: 0.75, account: "PEA", institution: "Bourse Direct" });
+    expect(btc.cost).toBeUndefined();
+    expect(btc.gain).toBeUndefined();
+    expect(btc.weight).toBe(0.25);
+  });
+
+  it("renvoie une liste vide sans aucune ligne", () => {
+    expect(positionRows([acc({ balance: 500 })])).toEqual([]);
   });
 });

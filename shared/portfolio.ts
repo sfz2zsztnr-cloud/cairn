@@ -3,6 +3,7 @@ import {
   type Account,
   type AccountKind,
   type AssetClass,
+  type Position,
   type Snapshot,
 } from "./types.ts";
 
@@ -143,4 +144,45 @@ export function changeByClass(history: Snapshot[]): ClassChange[] {
   const out: ClassChange[] = ASSET_CLASSES.map((c) => ({ key: c, abs: (last.byClass[c] ?? 0) - (first.byClass[c] ?? 0) }));
   out.push({ key: "liabilities", abs: first.liabilities - last.liabilities });
   return out.filter((c) => Math.abs(c.abs) >= 0.5).sort((a, b) => Math.abs(b.abs) - Math.abs(a.abs));
+}
+
+export interface PositionRow extends Position {
+  /** Identifiant stable : compte + symbole. */
+  key: string;
+  account: string;
+  institution: string;
+  /** Prix de revient total, si le PRU est connu. */
+  cost?: number;
+  gain?: number;
+  gainPct?: number;
+  /** Poids de la ligne dans l'ensemble des lignes investies (hors liquidités), entre 0 et 1. */
+  weight: number;
+}
+
+/**
+ * Aplatit les lignes de tous les comptes (hors liquidités) avec leur prix de
+ * revient, leur plus-value et leur poids dans le total investi.
+ */
+export function positionRows(accounts: Account[]): PositionRow[] {
+  const rows = accounts.flatMap((a) =>
+    (a.positions ?? [])
+      .filter((p) => p.assetClass !== "cash")
+      .map((p) => {
+        const cost = p.unitCost !== undefined ? p.unitCost * p.quantity : undefined;
+        const gain = cost !== undefined ? p.value - cost : undefined;
+        return {
+          ...p,
+          key: `${a.id}:${p.symbol}`,
+          account: a.name,
+          institution: a.institution,
+          cost,
+          gain,
+          gainPct: cost ? gain! / cost : undefined,
+          weight: 0,
+        };
+      }),
+  );
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  for (const r of rows) r.weight = total > 0 ? r.value / total : 0;
+  return rows;
 }

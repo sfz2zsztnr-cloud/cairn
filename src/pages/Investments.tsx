@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type AssetClass } from "../../shared/types.ts";
 import { csvFileName, positionsCsv } from "../../shared/csv.ts";
-import { unrealizedGain } from "../../shared/portfolio.ts";
+import { positionRows, unrealizedGain } from "../../shared/portfolio.ts";
 import { saveTextFile } from "../download.ts";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
@@ -15,14 +15,10 @@ export function Investments() {
   const [sort, setSort] = useState<SortKey>("value");
   const [filter, setFilter] = useState<AssetClass | "all">("all");
 
+  const [open, setOpen] = useState<string | null>(null);
+
   const rows = useMemo(() => {
-    const all = data!.accounts.flatMap((a) =>
-      (a.positions ?? []).map((p) => {
-        const cost = p.unitCost !== undefined ? p.unitCost * p.quantity : undefined;
-        const gain = cost !== undefined ? p.value - cost : undefined;
-        return { ...p, account: a.name, institution: a.institution, cost, gain, gainPct: cost ? gain! / cost : undefined, key: `${a.id}:${p.symbol}` };
-      }),
-    ).filter((r) => r.assetClass !== "cash" && (filter === "all" || r.assetClass === filter));
+    const all = positionRows(data!.accounts).filter((r) => filter === "all" || r.assetClass === filter);
     const dir = sort === "name" ? 1 : -1;
     return all.sort((a, b) => {
       const va = a[sort] ?? -Infinity;
@@ -63,6 +59,7 @@ export function Investments() {
           <div className="empty">Aucune ligne détaillée. Les comptes bancaires DSP2 ne remontent que des soldes ; les lignes viennent des plateformes crypto ou de la démo.</div>
         ) : (
           <div className="table-wrap">
+            <p className="small muted tap-hint">Touche une ligne pour voir son détail.</p>
             <table>
               <thead>
                 <tr>
@@ -76,8 +73,17 @@ export function Investments() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.key}>
+                {rows.map((r) => {
+                  const isOpen = open === r.key;
+                  return (
+                  <Fragment key={r.key}>
+                  <tr
+                    className={`holding-row${isOpen ? " open" : ""}`}
+                    tabIndex={0}
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : r.key)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(isOpen ? null : r.key); } }}
+                  >
                     <td>
                       <div style={{ fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}>
                         <span className="swatch" style={{ background: `var(--c-${r.assetClass})` }} />
@@ -92,7 +98,24 @@ export function Investments() {
                     <td>{r.gain !== undefined ? <Delta abs={r.gain} /> : "–"}</td>
                     <td className={`num delta ${r.gainPct === undefined ? "" : r.gainPct >= 0 ? "up" : "down"}`}>{r.gainPct !== undefined ? fmt.pct(r.gainPct) : "–"}</td>
                   </tr>
-                ))}
+                  {isOpen && (
+                    <tr className="holding-detail">
+                      <td colSpan={7}>
+                        <dl className="holding-facts">
+                          <div><dt>Quantité</dt><dd className="num">{fmt.qty(r.quantity)}</dd></div>
+                          <div><dt>Cours</dt><dd className="num">{fmt.eurCents(r.unitPrice)}</dd></div>
+                          <div><dt>PRU</dt><dd>{r.unitCost !== undefined ? <Amount value={r.unitCost} format={fmt.eurCents} /> : "Non renseigné"}</dd></div>
+                          <div><dt>Prix de revient</dt><dd>{r.cost !== undefined ? <Amount value={r.cost} format={fmt.eur} /> : "–"}</dd></div>
+                          <div><dt>Poids</dt><dd className="num">{fmt.share(r.weight)} des placements</dd></div>
+                          <div><dt>Compte</dt><dd>{r.account}{r.institution && r.institution !== r.account ? ` · ${r.institution}` : ""}</dd></div>
+                          {r.isin && <div><dt>ISIN</dt><dd className="num">{r.isin}</dd></div>}
+                        </dl>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

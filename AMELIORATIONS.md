@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-03 · Détail d'une ligne au toucher
+
+Dans Placements, touche une ligne (ETF, action, crypto…) pour déplier son détail : quantité, cours, PRU, prix de revient, poids dans tes placements et compte. Le tableau tient aussi enfin dans la largeur de l'iPhone, sans défilement de côté.
+
 ## 2026-12-01 · Export CSV
 
 Deux nouveaux boutons : « Exporter mes comptes (CSV) » en bas de l'onglet Comptes et « Exporter toutes les lignes (CSV) » sous les placements. Sur iPhone, la feuille de partage s'ouvre pour enregistrer le fichier dans Fichiers ou l'envoyer par mail ; il s'ouvre directement dans Excel ou Numbers (accents, virgules et dettes en négatif inclus).
