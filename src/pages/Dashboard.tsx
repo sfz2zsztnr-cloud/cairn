@@ -5,6 +5,7 @@ import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { ChangeBreakdown } from "../components/ChangeBreakdown.tsx";
+import { GoalCard } from "../components/GoalCard.tsx";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -68,6 +69,8 @@ export function Dashboard() {
           )}
         </div>
       </section>
+
+      <GoalCard net={t.net} history={data!.history} />
 
       {series.length > 1 && (
         <section className="card">

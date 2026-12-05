@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-05 · Mon objectif
+
+Sur la Synthèse, une carte « Mon objectif » te permet de fixer un patrimoine net à atteindre (tape « 250 000 » ou « 1,5 M ») : tu vois le pourcentage atteint, ce qu'il reste, et la date à laquelle tu l'atteindrais au rythme de la dernière année. L'objectif est gardé sur ton téléphone et les montants se masquent avec l'œil.
+
 ## 2026-12-03 · Détail d'une ligne au toucher
 
 Dans Placements, touche une ligne (ETF, action, crypto…) pour déplier son détail : quantité, cours, PRU, prix de revient, poids dans tes placements et compte. Le tableau tient aussi enfin dans la largeur de l'iPhone, sans défilement de côté.
