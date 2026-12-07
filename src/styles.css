@@ -467,3 +467,6 @@ td .delta { white-space: nowrap; }
 .goal-form { display: grid; gap: 10px; margin-top: 10px; }
 .goal-form input { font-size: 16px; } /* 16 px : évite le zoom automatique de Safari iOS */
 .goal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Mois par mois */
+.monthly-summary { margin: -4px 0 12px; }

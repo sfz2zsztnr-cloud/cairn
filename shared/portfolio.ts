@@ -186,3 +186,36 @@ export function positionRows(accounts: Account[]): PositionRow[] {
   for (const r of rows) r.weight = total > 0 ? r.value / total : 0;
   return rows;
 }
+
+export interface MonthChange {
+  /** Mois au format AAAA-MM. */
+  month: string;
+  /** Variation du patrimoine net sur le mois (dernier point du mois − dernier point avant le mois). */
+  abs: number;
+  /** Variation relative par rapport au patrimoine net de fin du mois précédent. */
+  pct: number;
+  /** Vrai pour le mois en cours (pas encore terminé). */
+  current: boolean;
+}
+
+/**
+ * « Mois par mois » : variation du patrimoine net pour chacun des `count`
+ * derniers mois civils, du plus récent au plus ancien. Un mois n'apparaît que
+ * s'il a un point dans le mois et un point avant lui (sinon pas de base).
+ */
+export function monthlyChanges(history: Snapshot[], count = 6, today = new Date()): MonthChange[] {
+  const sorted = [...history].sort((a, b) => a.date.localeCompare(b.date));
+  const thisMonth = today.toISOString().slice(0, 7);
+  const out: MonthChange[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - i, 1));
+    const month = d.toISOString().slice(0, 7);
+    const inMonth = sorted.filter((s) => s.date.slice(0, 7) === month);
+    const before = sorted.filter((s) => s.date.slice(0, 7) < month);
+    if (!inMonth.length || !before.length) continue;
+    const start = netOf(before[before.length - 1]);
+    const end = netOf(inMonth[inMonth.length - 1]);
+    out.push({ month, abs: end - start, pct: start === 0 ? 0 : (end - start) / Math.abs(start), current: month === thisMonth });
+  }
+  return out;
+}

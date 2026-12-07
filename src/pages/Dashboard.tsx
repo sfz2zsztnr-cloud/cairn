@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { allocationByClass, change, changeByClass, filterHistory, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { allocationByClass, change, changeByClass, filterHistory, monthlyChanges, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
 import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { ChangeBreakdown } from "../components/ChangeBreakdown.tsx";
 import { GoalCard } from "../components/GoalCard.tsx";
+import { MonthlyChanges } from "../components/MonthlyChanges.tsx";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -33,6 +34,7 @@ export function Dashboard() {
   const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
   const ch = change(series);
   const breakdown = useMemo(() => changeByClass(series), [series]);
+  const months = useMemo(() => monthlyChanges(data!.history, 6), [data]);
   const gain = unrealizedGain(accounts);
   const top = accounts.filter((a) => a.kind !== "loan").slice(0, 6);
 
@@ -79,6 +81,16 @@ export function Dashboard() {
             <span className="small muted">sur {RANGE_LABEL[range]}</span>
           </div>
           <ChangeBreakdown items={breakdown} />
+        </section>
+      )}
+
+      {months.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Mois par mois</h2>
+            <span className="small muted">patrimoine net</span>
+          </div>
+          <MonthlyChanges items={months} />
         </section>
       )}
 

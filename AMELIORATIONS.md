@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-07 · Mois par mois
+
+Sur la Synthèse, une carte « Mois par mois » montre de combien ton patrimoine net a bougé chacun des 6 derniers mois (en euros et en %), avec une barre verte ou rouge et le compte des mois en hausse. Le mois en cours est signalé « en cours ».
+
 ## 2026-12-05 · Mon objectif
 
 Sur la Synthèse, une carte « Mon objectif » te permet de fixer un patrimoine net à atteindre (tape « 250 000 » ou « 1,5 M ») : tu vois le pourcentage atteint, ce qu'il reste, et la date à laquelle tu l'atteindrais au rythme de la dernière année. L'objectif est gardé sur ton téléphone et les montants se masquent avec l'œil.
