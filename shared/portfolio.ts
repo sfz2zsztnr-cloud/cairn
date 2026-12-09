@@ -219,3 +219,15 @@ export function monthlyChanges(history: Snapshot[], count = 6, today = new Date(
   }
   return out;
 }
+
+/** Ajoute à chaque compte sa note éventuelle (les notes sont stockées à part des comptes synchronisés). */
+export function withNotes(accounts: Account[], notes: Record<string, string> | undefined): Account[] {
+  if (!notes) return accounts;
+  return accounts.map((a) => (notes[a.id] ? { ...a, note: notes[a.id] } : a));
+}
+
+/** Nettoie une note saisie : espaces superflus retirés, longueur bornée ; vide = suppression. */
+export function cleanNote(raw: unknown, max: number): string {
+  if (typeof raw !== "string") return "";
+  return raw.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}

@@ -11,6 +11,8 @@ export interface BankSession {
 export interface StoreData {
   history: Snapshot[];
   manualAssets: Account[];
+  /** Notes libres par identifiant de compte (champ facultatif, absent des anciens stores). */
+  notes?: Record<string, string>;
   /** Consentements DSP2 (identifiants de session révocables, jamais d'identifiants bancaires). */
   bankSessions: BankSession[];
   /** Sessions de l'app : empreinte SHA-256 du jeton, jamais le jeton lui-même. */

@@ -470,3 +470,17 @@ td .delta { white-space: nowrap; }
 
 /* Mois par mois */
 .monthly-summary { margin: -4px 0 12px; }
+
+/* --- Note libre sur un compte ------------------------------------------ */
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.note-head .chip { border: 0; cursor: pointer; font-family: inherit; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; color: var(--text); }
+.note-card textarea {
+  width: 100%; min-height: 110px; resize: vertical; font: inherit; font-size: 16px; /* 16px : pas de zoom auto sur iPhone */
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+}
+.note-foot { display: flex; justify-content: space-between; gap: 8px; }
+.note-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.note-actions .btn { min-height: 44px; padding: 0 16px; }
+.note-mark { margin-left: 6px; font-size: 12px; opacity: 0.8; }
+.facts + .note-card { border-top: 0; padding-top: 4px; }

@@ -1,5 +1,5 @@
 import type { Account, ConnectionStatus, PortfolioResponse } from "../../shared/types.ts";
-import { snapshotOf, upsertSnapshot } from "../../shared/portfolio.ts";
+import { snapshotOf, upsertSnapshot, withNotes } from "../../shared/portfolio.ts";
 import type { AccountProvider } from "../providers/AccountProvider.ts";
 import { demoHistory, DemoProvider } from "../providers/demo.ts";
 import type { Store } from "./store.ts";
@@ -32,8 +32,8 @@ export class PortfolioService {
   }
 
   async get(force = false): Promise<PortfolioResponse> {
-    if (!force && this.last && Date.now() - Date.parse(this.last.syncedAt) < CACHE_MS) return this.last;
-    return this.sync();
+    const res = !force && this.last && Date.now() - Date.parse(this.last.syncedAt) < CACHE_MS ? this.last : await this.sync();
+    return { ...res, accounts: withNotes(res.accounts, (await this.store.read()).notes) };
   }
 
   private async sync(): Promise<PortfolioResponse> {

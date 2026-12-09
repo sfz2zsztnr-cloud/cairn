@@ -8,6 +8,7 @@ import { useUi } from "../ui.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
 import { Delta } from "../pages/Dashboard.tsx";
 import { AssetForm } from "./AssetForm.tsx";
+import { NoteCard } from "./NoteCard.tsx";
 import { PositionsEditor } from "./PositionsEditor.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { ValuationHelper } from "./ValuationHelper.tsx";
@@ -83,6 +84,7 @@ export function AccountSheet() {
             <p className="hint">Ajoutez l'adresse et la surface (onglet Modifier) pour une estimation automatique d'après les ventes du quartier.</p>
           )}
           {manual && VALUABLE_KINDS.includes(a.kind) && <ValuationHelper account={a} onSaved={() => refresh(true)} />}
+          <NoteCard account={a} onSaved={() => refresh()} />
           {manual && (
             <button
               className={`btn btn-block ${confirm ? "btn-danger-solid" : "btn-danger"}`}

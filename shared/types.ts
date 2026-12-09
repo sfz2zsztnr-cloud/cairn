@@ -101,8 +101,13 @@ export interface Account {
   /** Bien immobilier : adresse, surface et estimation à partir des ventes publiques (DVF). */
   property?: PropertyInfo;
   estimate?: PropertyEstimate;
+  /** Note libre (pense-bête : bail, garantie, conseiller…), gardée à part et ajoutée à l'affichage. */
+  note?: string;
   updatedAt: string;
 }
+
+/** Longueur maximale d'une note sur un compte ou un bien. */
+export const NOTE_MAX = 1000;
 
 export type PropertyType = "apartment" | "house";
 export const PROPERTY_TYPES: Record<PropertyType, string> = { apartment: "Appartement", house: "Maison" };

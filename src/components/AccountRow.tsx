@@ -26,7 +26,7 @@ export function AccountRow({ account, total }: { account: Account; total?: numbe
         {KIND_EMOJI[account.kind]}
       </span>
       <span className="row-main">
-        <span className="title">{account.name}</span>
+        <span className="title">{account.name}{account.note && <span className="note-mark" title="Une note est enregistrée" aria-label="(avec une note)">📝</span>}</span>
         <span className="sub">{subtitle}</span>
       </span>
       <span className="right">

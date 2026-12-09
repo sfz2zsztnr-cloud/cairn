@@ -43,6 +43,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(p),
     }),
+  saveNote: (accountId: string, note: string) =>
+    request<{ accountId: string; note: string }>("/api/notes", { method: "PUT", body: JSON.stringify({ accountId, note }) }),
   removeManual: (id: string) => request<void>(`/api/manual-assets/${id}`, { method: "DELETE" }),
   banks: (country: string) =>
     request<{ name: string; country: string; logo?: string }[]>(`/api/banks?country=${country}`),

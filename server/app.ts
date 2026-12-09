@@ -10,6 +10,8 @@ import { BinanceProvider } from "./providers/binance.ts";
 import { ManualProvider, validateManualInput, validatePositionInput, validatePropertyInput } from "./providers/manual.ts";
 import { geocode, type EstimateProperty } from "./services/realEstate.ts";
 import { eurQuote, searchSecurities } from "./services/quotes.ts";
+import { cleanNote } from "../shared/portfolio.ts";
+import { NOTE_MAX } from "../shared/types.ts";
 
 /**
  * L'API, indépendante de l'hébergement : la même app tourne sous Node (ordinateur)
@@ -60,6 +62,23 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
   app.get("/api/portfolio", async (c) => c.json(await portfolio.get()));
   app.post("/api/sync", async (c) => c.json(await portfolio.get(true)));
 
+  // Note libre sur un compte ou un bien (n'importe quelle source, lecture seule côté banque).
+  app.put("/api/notes", async (c) => {
+    const b = (await c.req.json().catch(() => ({}))) as { accountId?: unknown; note?: unknown };
+    const accountId = typeof b.accountId === "string" ? b.accountId : "";
+    const { accounts } = await portfolio.get();
+    if (!accountId || !accounts.some((a) => a.id === accountId)) return c.json({ error: "Compte introuvable" }, 404);
+    if (typeof b.note === "string" && b.note.trim().length > NOTE_MAX) return c.json({ error: `Note trop longue (${NOTE_MAX} caractères max.)` }, 400);
+    const note = cleanNote(b.note, NOTE_MAX);
+    await store.update((d) => {
+      const notes = { ...(d.notes ?? {}) };
+      if (note) notes[accountId] = note;
+      else delete notes[accountId];
+      d.notes = notes;
+    });
+    return c.json({ accountId, note });
+  });
+
   // --- Saisie manuelle -------------------------------------------------------
   app.post("/api/manual-assets", async (c) => {
     const a = await manual.add(validateManualInput(await c.req.json()));
@@ -73,6 +92,9 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
   });
   app.delete("/api/manual-assets/:id", async (c) => {
     await manual.remove(c.req.param("id"));
+    await store.update((d) => {
+      if (d.notes) delete d.notes[`manual:${c.req.param("id")}`];
+    });
     portfolio.invalidate();
     return c.body(null, 204);
   });

@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-09 · Une note sur chaque compte
+
+Ouvre n'importe quel compte ou bien (Livret, PEA, appartement, montre…) : en bas de la fiche, une carte « Note » te permet d'écrire un pense-bête (fin du bail, garantie, nom du conseiller, prochaine échéance). Elle est gardée en ligne, donc visible sur tous tes appareils, et un petit 📝 signale les comptes qui en ont une dans la liste.
+
 ## 2026-12-07 · Mois par mois
 
 Sur la Synthèse, une carte « Mois par mois » montre de combien ton patrimoine net a bougé chacun des 6 derniers mois (en euros et en %), avec une barre verte ou rouge et le compte des mois en hausse. Le mois en cours est signalé « en cours ».
