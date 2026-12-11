@@ -43,10 +43,13 @@ export function goalProgress(net: number, target: number, history: Snapshot[], t
 }
 
 /** Lit un montant saisi au clavier (« 250 000 », « 250000 € », « 1,5 M »…) ; undefined si illisible. */
+/** Objectif maximal accepté (garde-fou contre une faute de frappe). */
+export const GOAL_MAX = 1_000_000_000_000;
+
 export function parseGoalInput(text: string): number | undefined {
   const t = text.toLowerCase().replace(/[\s  €]/g, "").replace(",", ".");
   const m = /^(\d+(?:\.\d+)?)(k|m)?$/.exec(t);
   if (!m) return undefined;
   const n = Number(m[1]) * (m[2] === "k" ? 1_000 : m[2] === "m" ? 1_000_000 : 1);
-  return n > 0 && Number.isFinite(n) ? Math.round(n) : undefined;
+  return n > 0 && n <= GOAL_MAX ? Math.round(n) : undefined;
 }

@@ -13,6 +13,8 @@ export interface StoreData {
   manualAssets: Account[];
   /** Notes libres par identifiant de compte (champ facultatif, absent des anciens stores). */
   notes?: Record<string, string>;
+  /** Objectif de patrimoine net en € (champ facultatif, absent des anciens stores). */
+  goal?: number;
   /** Consentements DSP2 (identifiants de session révocables, jamais d'identifiants bancaires). */
   bankSessions: BankSession[];
   /** Sessions de l'app : empreinte SHA-256 du jeton, jamais le jeton lui-même. */

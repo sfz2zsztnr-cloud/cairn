@@ -1,17 +1,27 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { goalProgress, parseGoalInput } from "../../shared/goal.ts";
 import type { Snapshot } from "../../shared/types.ts";
 import { fmt } from "../format.ts";
+import { api } from "../api.ts";
 import { Amount } from "../privacy.tsx";
 
-const KEY = "cairn.goal";
+/** Ancienne clé : l'objectif était gardé sur le téléphone avant d'être gardé en ligne. */
+const LEGACY_KEY = "cairn.goal";
 
-function readGoal(): number | undefined {
+function readLegacyGoal(): number | undefined {
   try {
-    const n = Number(localStorage.getItem(KEY));
+    const n = Number(localStorage.getItem(LEGACY_KEY));
     return n > 0 ? n : undefined;
   } catch {
     return undefined;
+  }
+}
+
+function forgetLegacyGoal() {
+  try {
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    /* stockage indisponible */
   }
 }
 
@@ -19,21 +29,51 @@ function monthYearLong(iso: string): string {
   return new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 }
 
-/** Objectif de patrimoine net : barre d'avancement, reste à gagner et date estimée. Gardé sur l'appareil. */
-export function GoalCard({ net, history }: { net: number; history: Snapshot[] }) {
-  const [goal, setGoal] = useState<number | undefined>(readGoal);
+/**
+ * Objectif de patrimoine net : barre d'avancement, reste à gagner et date estimée.
+ * Gardé en ligne (même objectif sur le téléphone et l'ordinateur).
+ */
+export function GoalCard({ net, history, goal: savedGoal, onSaved }: {
+  net: number;
+  history: Snapshot[];
+  goal?: number;
+  onSaved: () => Promise<void> | void;
+}) {
+  const [goal, setGoal] = useState<number | undefined>(() => savedGoal ?? readLegacyGoal());
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const migrated = useRef(false);
 
+  useEffect(() => setGoal(savedGoal ?? readLegacyGoal()), [savedGoal]);
+
+  // Une seule fois : un objectif fixé avant (gardé sur ce téléphone) est envoyé en ligne.
   useEffect(() => {
+    if (migrated.current) return;
+    migrated.current = true;
+    const legacy = readLegacyGoal();
+    if (!legacy) return;
+    if (savedGoal) return forgetLegacyGoal();
+    api.saveGoal(legacy).then(async () => { forgetLegacyGoal(); await onSaved(); }, () => { /* réessayé à la prochaine ouverture */ });
+  }, [savedGoal, onSaved]);
+
+  const persist = async (value: number | undefined) => {
+    setBusy(true);
+    setError(undefined);
     try {
-      if (goal) localStorage.setItem(KEY, String(goal));
-      else localStorage.removeItem(KEY);
-    } catch {
-      /* stockage indisponible : l'objectif reste en mémoire */
+      await api.saveGoal(value ?? null);
+      forgetLegacyGoal();
+      setGoal(value);
+      setEditing(false);
+      await onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
     }
-  }, [goal]);
+  };
 
   const startEdit = () => {
     setText(goal ? String(goal) : "");
@@ -45,8 +85,7 @@ export function GoalCard({ net, history }: { net: number; history: Snapshot[] })
     e.preventDefault();
     const n = parseGoalInput(text);
     if (!n) return setInvalid(true);
-    setGoal(n);
-    setEditing(false);
+    void persist(n);
   };
 
   if (editing) {
@@ -67,14 +106,15 @@ export function GoalCard({ net, history }: { net: number; history: Snapshot[] })
             />
           </label>
           {invalid && <div className="error">Saisis un montant, par exemple 250 000 ou 1,5 M.</div>}
+          {error && <div className="error">Pas enregistré : {error}</div>}
           <div className="goal-actions">
             {goal && (
-              <button type="button" className="btn btn-ghost btn-danger" onClick={() => { setGoal(undefined); setEditing(false); }}>
+              <button type="button" className="btn btn-ghost btn-danger" disabled={busy} onClick={() => void persist(undefined)}>
                 Supprimer
               </button>
             )}
-            <button type="button" className="btn" onClick={() => setEditing(false)}>Annuler</button>
-            <button type="submit" className="btn btn-primary">Enregistrer</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => setEditing(false)}>Annuler</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "…" : "Enregistrer"}</button>
           </div>
         </form>
       </section>
@@ -86,7 +126,7 @@ export function GoalCard({ net, history }: { net: number; history: Snapshot[] })
       <section className="card goal-empty">
         <div>
           <h2>Mon objectif</h2>
-          <div className="small muted">Fixe un montant à atteindre et suis ta progression.</div>
+          <div className="small muted">Fixe un montant à atteindre et suis ta progression, sur tous tes appareils.</div>
         </div>
         <button className="btn" onClick={startEdit}>Fixer un objectif</button>
       </section>

@@ -11,6 +11,7 @@ import { ManualProvider, validateManualInput, validatePositionInput, validatePro
 import { geocode, type EstimateProperty } from "./services/realEstate.ts";
 import { eurQuote, searchSecurities } from "./services/quotes.ts";
 import { cleanNote } from "../shared/portfolio.ts";
+import { GOAL_MAX } from "../shared/goal.ts";
 import { NOTE_MAX } from "../shared/types.ts";
 
 /**
@@ -77,6 +78,20 @@ export function createApp(cfg: Config, store: Store, deps: { quote?: (s: string)
       d.notes = notes;
     });
     return c.json({ accountId, note });
+  });
+
+  // Objectif de patrimoine net, gardé en ligne pour le retrouver sur tous les appareils. null = supprimer.
+  app.put("/api/goal", async (c) => {
+    const b = (await c.req.json().catch(() => ({}))) as { goal?: unknown };
+    if (!b || typeof b !== "object" || !("goal" in b)) return c.json({ error: "Objectif manquant" }, 400);
+    const goal = b.goal === null ? undefined : b.goal;
+    if (goal !== undefined && (typeof goal !== "number" || !Number.isFinite(goal) || goal <= 0 || goal > GOAL_MAX))
+      return c.json({ error: "Objectif invalide" }, 400);
+    await store.update((d) => {
+      if (goal === undefined) delete d.goal;
+      else d.goal = Math.round(goal);
+    });
+    return c.json({ goal: goal === undefined ? null : Math.round(goal) });
   });
 
   // --- Saisie manuelle -------------------------------------------------------

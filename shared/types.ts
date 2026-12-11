@@ -205,6 +205,8 @@ export interface PortfolioResponse {
   history: Snapshot[];
   connections: ConnectionStatus[];
   syncedAt: string;
+  /** Objectif de patrimoine net fixé par l'utilisateur, s'il y en a un. */
+  goal?: number;
 }
 
 export interface ManualAssetInput {

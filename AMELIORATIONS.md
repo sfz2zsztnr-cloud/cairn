@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-11 · Ton objectif sur tous tes appareils
+
+L'objectif de la carte « Mon objectif » est maintenant gardé en ligne au lieu de rester dans le téléphone : tu le retrouves sur l'iPhone comme sur l'ordinateur, et il ne disparaît plus si Safari vide ses données. Celui que tu avais déjà fixé est transféré tout seul à la première ouverture.
+
 ## 2026-12-09 · Une note sur chaque compte
 
 Ouvre n'importe quel compte ou bien (Livret, PEA, appartement, montre…) : en bas de la fiche, une carte « Note » te permet d'écrire un pense-bête (fin du bail, garantie, nom du conseiller, prochaine échéance). Elle est gardée en ligne, donc visible sur tous tes appareils, et un petit 📝 signale les comptes qui en ont une dans la liste.

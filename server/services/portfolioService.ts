@@ -33,7 +33,8 @@ export class PortfolioService {
 
   async get(force = false): Promise<PortfolioResponse> {
     const res = !force && this.last && Date.now() - Date.parse(this.last.syncedAt) < CACHE_MS ? this.last : await this.sync();
-    return { ...res, accounts: withNotes(res.accounts, (await this.store.read()).notes) };
+    const { notes, goal } = await this.store.read();
+    return { ...res, accounts: withNotes(res.accounts, notes), ...(goal ? { goal } : {}) };
   }
 
   private async sync(): Promise<PortfolioResponse> {

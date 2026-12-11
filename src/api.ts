@@ -45,6 +45,8 @@ export const api = {
     }),
   saveNote: (accountId: string, note: string) =>
     request<{ accountId: string; note: string }>("/api/notes", { method: "PUT", body: JSON.stringify({ accountId, note }) }),
+  saveGoal: (goal: number | null) =>
+    request<{ goal: number | null }>("/api/goal", { method: "PUT", body: JSON.stringify({ goal }) }),
   removeManual: (id: string) => request<void>(`/api/manual-assets/${id}`, { method: "DELETE" }),
   banks: (country: string) =>
     request<{ name: string; country: string; logo?: string }[]>(`/api/banks?country=${country}`),

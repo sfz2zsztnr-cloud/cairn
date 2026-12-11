@@ -26,7 +26,7 @@ export function Delta({ abs, pct }: { abs: number; pct?: number }) {
 }
 
 export function Dashboard() {
-  const { data } = usePortfolio();
+  const { data, refresh } = usePortfolio();
   const [range, setRange] = useState<Range>("1A");
   const accounts = data!.accounts;
   const t = totals(accounts);
@@ -72,7 +72,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <GoalCard net={t.net} history={data!.history} />
+      <GoalCard net={t.net} history={data!.history} goal={data!.goal} onSaved={() => refresh()} />
 
       {series.length > 1 && (
         <section className="card">
