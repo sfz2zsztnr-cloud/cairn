@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-13 · Rechercher dans tes comptes
+
+En haut de l'onglet Comptes, un champ de recherche filtre la liste pendant que tu tapes : nom, banque, type (« montre », « immobilier »…), marque, note ou même une ligne de ton PEA (nom, ticker, ISIN). Les accents et majuscules ne comptent pas, et la croix efface la recherche.
+
 ## 2026-12-11 · Ton objectif sur tous tes appareils
 
 L'objectif de la carte « Mon objectif » est maintenant gardé en ligne au lieu de rester dans le téléphone : tu le retrouves sur l'iPhone comme sur l'ordinateur, et il ne disparaît plus si Safari vide ses données. Celui que tu avais déjà fixé est transféré tout seul à la première ouverture.

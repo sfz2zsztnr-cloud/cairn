@@ -1,5 +1,6 @@
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type Account, type AssetClass } from "../../shared/types.ts";
-import { assetClassOf, totals } from "../../shared/portfolio.ts";
+import { useState } from "react";
+import { assetClassOf, searchAccounts, totals } from "../../shared/portfolio.ts";
 import { accountsCsv, csvFileName } from "../../shared/csv.ts";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { saveTextFile } from "../download.ts";
@@ -15,14 +16,43 @@ export function Accounts() {
   const { data } = usePortfolio();
   const { openAdd } = useUi();
   const accounts = data!.accounts;
+  const [query, setQuery] = useState("");
+  const shown = searchAccounts(accounts, query);
+  const searching = query.trim() !== "";
   const t = totals(accounts);
   const groups: Group[] = [...ASSET_CLASSES, "loan"];
   const groupOf = (a: Account): Group => (a.kind === "loan" ? "loan" : assetClassOf(a.kind));
 
   return (
     <div className="grid">
+      <div className="search-box" role="search">
+        <svg className="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
+        </svg>
+        <input
+          type="search"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          placeholder="Rechercher un compte ou un bien"
+          aria-label="Rechercher dans mes comptes"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        />
+        {searching && (
+          <button className="search-clear" onClick={() => setQuery("")} aria-label="Effacer la recherche">×</button>
+        )}
+      </div>
+      {searching && (
+        <p className="muted small search-count" aria-live="polite">
+          {shown.length === 0
+            ? "Aucun compte ne correspond."
+            : `${shown.length} compte${shown.length > 1 ? "s" : ""} sur ${accounts.length}`}
+        </p>
+      )}
       {groups.map((g) => {
-        const list = accounts.filter((a) => groupOf(a) === g);
+        const list = shown.filter((a) => groupOf(a) === g);
         if (!list.length) return null;
         const sum = list.reduce((s, a) => s + a.balance, 0);
         return (

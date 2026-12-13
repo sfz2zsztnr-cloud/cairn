@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_KIND_LABELS,
   ASSET_CLASSES,
   type Account,
   type AccountKind,
@@ -230,4 +231,33 @@ export function withNotes(accounts: Account[], notes: Record<string, string> | u
 export function cleanNote(raw: unknown, max: number): string {
   if (typeof raw !== "string") return "";
   return raw.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+
+/** Texte normalisé pour la recherche : minuscules, sans accents ni espaces superflus. */
+export function normalizeSearch(text: string): string {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Filtre les comptes dont le nom, l'établissement, le type, la marque/le modèle, la note
+ * ou une ligne (nom, ticker, ISIN) contiennent tous les mots cherchés, sans tenir compte des accents.
+ */
+export function searchAccounts(accounts: Account[], query: string): Account[] {
+  const words = normalizeSearch(query).split(" ").filter(Boolean);
+  if (!words.length) return accounts;
+  return accounts.filter((a) => {
+    const haystack = normalizeSearch(
+      [
+        a.name,
+        a.institution,
+        ACCOUNT_KIND_LABELS[a.kind],
+        a.details?.brand,
+        a.details?.model,
+        a.details?.reference,
+        a.note,
+        ...(a.positions ?? []).flatMap((p) => [p.name, p.symbol, p.isin]),
+      ].filter(Boolean).join(" "),
+    );
+    return words.every((w) => haystack.includes(w));
+  });
 }
