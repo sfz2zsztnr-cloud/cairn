@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-15 · Trier tes comptes
+
+Sous la recherche de l'onglet Comptes, choisis l'ordre d'affichage : « Habituel », « Montant » (les plus gros comptes en premier, et les catégories les plus lourdes en haut) ou « A → Z ». Ton choix est retenu sur l'appareil, et il marche aussi avec la recherche.
+
 ## 2026-12-13 · Rechercher dans tes comptes
 
 En haut de l'onglet Comptes, un champ de recherche filtre la liste pendant que tu tapes : nom, banque, type (« montre », « immobilier »…), marque, note ou même une ligne de ton PEA (nom, ticker, ISIN). Les accents et majuscules ne comptent pas, et la croix efface la recherche.

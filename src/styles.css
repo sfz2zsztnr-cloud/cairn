@@ -505,3 +505,7 @@ td .delta { white-space: nowrap; }
 }
 .search-clear:hover { background: var(--surface-2); }
 .search-count { margin: -4px 4px 0; }
+
+/* Tri dans l'onglet Comptes */
+.sort-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 2px 0; }
+.sort-bar .segmented button { min-height: 32px; }

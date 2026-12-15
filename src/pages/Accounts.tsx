@@ -1,6 +1,6 @@
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type Account, type AssetClass } from "../../shared/types.ts";
-import { useState } from "react";
-import { assetClassOf, searchAccounts, totals } from "../../shared/portfolio.ts";
+import { useEffect, useState } from "react";
+import { ACCOUNT_SORTS, assetClassOf, searchAccounts, sortAccounts, totals, type AccountSort } from "../../shared/portfolio.ts";
 import { accountsCsv, csvFileName } from "../../shared/csv.ts";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { saveTextFile } from "../download.ts";
@@ -12,16 +12,44 @@ import { usePortfolio } from "../usePortfolio.tsx";
 type Group = AssetClass | "loan";
 const GROUP_LABEL = (g: Group) => (g === "loan" ? "Dettes" : ASSET_CLASS_LABELS[g]);
 
+const SORT_KEY = "cairn.accountSort";
+const SORT_LABEL: Record<AccountSort, string> = { default: "Habituel", amount: "Montant", name: "A → Z" };
+
+/** Le tri choisi reste mémorisé sur l'appareil (simple préférence d'affichage). */
+function useAccountSort() {
+  const [sort, setSort] = useState<AccountSort>(() => {
+    try {
+      const saved = localStorage.getItem(SORT_KEY) as AccountSort | null;
+      return saved && ACCOUNT_SORTS.includes(saved) ? saved : "default";
+    } catch {
+      return "default";
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(SORT_KEY, sort);
+    } catch {
+      /* stockage indisponible : le choix reste en mémoire */
+    }
+  }, [sort]);
+  return [sort, setSort] as const;
+}
+
 export function Accounts() {
   const { data } = usePortfolio();
   const { openAdd } = useUi();
   const accounts = data!.accounts;
   const [query, setQuery] = useState("");
-  const shown = searchAccounts(accounts, query);
+  const [sort, setSort] = useAccountSort();
+  const shown = sortAccounts(searchAccounts(accounts, query), sort);
   const searching = query.trim() !== "";
   const t = totals(accounts);
-  const groups: Group[] = [...ASSET_CLASSES, "loan"];
   const groupOf = (a: Account): Group => (a.kind === "loan" ? "loan" : assetClassOf(a.kind));
+  const groupSum = (g: Group) => shown.reduce((s, a) => (groupOf(a) === g ? s + a.balance : s), 0);
+  // En tri par montant, les catégories les plus lourdes passent aussi en premier (les dettes restent en bas).
+  const groups: Group[] = sort === "amount"
+    ? [...[...ASSET_CLASSES].sort((a, b) => groupSum(b) - groupSum(a)), "loan"]
+    : [...ASSET_CLASSES, "loan"];
 
   return (
     <div className="grid">
@@ -43,6 +71,14 @@ export function Accounts() {
         {searching && (
           <button className="search-clear" onClick={() => setQuery("")} aria-label="Effacer la recherche">×</button>
         )}
+      </div>
+      <div className="sort-bar">
+        <span className="muted small" id="sort-label">Trier</span>
+        <div className="segmented" role="group" aria-labelledby="sort-label">
+          {ACCOUNT_SORTS.map((o) => (
+            <button key={o} aria-pressed={sort === o} onClick={() => setSort(o)}>{SORT_LABEL[o]}</button>
+          ))}
+        </div>
       </div>
       {searching && (
         <p className="muted small search-count" aria-live="polite">

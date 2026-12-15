@@ -261,3 +261,15 @@ export function searchAccounts(accounts: Account[], query: string): Account[] {
     return words.every((w) => haystack.includes(w));
   });
 }
+
+/** Ordre d'affichage des comptes : celui d'origine, du plus gros montant au plus petit, ou alphabétique. */
+export type AccountSort = "default" | "amount" | "name";
+export const ACCOUNT_SORTS: AccountSort[] = ["default", "amount", "name"];
+
+/** Trie sans modifier la liste reçue. Les dettes passent par leur valeur absolue (la plus lourde d'abord). */
+export function sortAccounts(accounts: Account[], sort: AccountSort): Account[] {
+  const list = [...accounts];
+  if (sort === "amount") list.sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
+  else if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base", numeric: true }));
+  return list;
+}
