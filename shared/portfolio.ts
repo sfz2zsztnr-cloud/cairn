@@ -273,3 +273,32 @@ export function sortAccounts(accounts: Account[], sort: AccountSort): Account[] 
   else if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base", numeric: true }));
   return list;
 }
+
+/** Durée de détention et rendement annualisé d'un bien acheté. */
+export interface HoldingReturn {
+  /** Durée depuis l'achat, en mois entiers. */
+  months: number;
+  /** Rendement annuel moyen (taux composé), seulement après au moins un an de détention. */
+  annualRate?: number;
+}
+
+/**
+ * « Détenu depuis 3 ans et 2 mois, soit +4,2 %/an » : calculé à partir du prix
+ * et de la date d'achat. Sous un an, pas de taux annuel (il serait trompeur).
+ */
+export function holdingReturn(
+  purchasePrice: number | undefined,
+  value: number,
+  purchaseDate: string | undefined,
+  today = new Date(),
+): HoldingReturn | undefined {
+  if (!purchaseDate || !purchasePrice || purchasePrice <= 0 || value < 0) return undefined;
+  const start = new Date(purchaseDate);
+  if (Number.isNaN(start.getTime()) || start > today) return undefined;
+  let months = (today.getFullYear() - start.getFullYear()) * 12 + today.getMonth() - start.getMonth();
+  if (today.getDate() < start.getDate()) months -= 1;
+  months = Math.max(0, months);
+  const days = (today.getTime() - start.getTime()) / 86_400_000;
+  if (days < 365) return { months };
+  return { months, annualRate: Math.pow(value / purchasePrice, 365.25 / days) - 1 };
+}

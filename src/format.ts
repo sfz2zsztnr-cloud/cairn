@@ -22,3 +22,13 @@ export const fmt = {
     `${eur.format(e.pricePerSqm)}/m² · médiane de ${e.sales} ventes ${e.scope === "nearby" ? "à moins d'1 km" : "dans la commune"} (${new Date(e.from).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })} – ${new Date(e.to).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })})`,
   monthYear: (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
 };
+
+/** « 7 mois », « 1 an », « 3 ans et 2 mois », « moins d'un mois ». */
+export function holdingDuration(months: number): string {
+  if (months < 1) return "moins d'un mois";
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const ys = y ? `${y} an${y > 1 ? "s" : ""}` : "";
+  const ms = m ? `${m} mois` : "";
+  return ys && ms ? `${ys} et ${ms}` : ys || ms;
+}

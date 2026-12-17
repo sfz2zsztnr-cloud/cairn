@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ACCOUNT_KIND_LABELS, METALS, PROPERTY_TYPES, SECURITIES_KINDS, VALUABLE_KINDS } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { KIND_EMOJI } from "../assetKinds.ts";
-import { fmt } from "../format.ts";
+import { fmt, holdingDuration } from "../format.ts";
+import { holdingReturn } from "../../shared/portfolio.ts";
 import { Amount } from "../privacy.tsx";
 import { useUi } from "../ui.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -28,6 +29,7 @@ export function AccountSheet() {
   const manual = a.source === "manual";
   const id = a.id.replace(/^manual:/, "");
   const gain = a.purchasePrice !== undefined && !a.positions?.length ? a.balance - a.purchasePrice : undefined;
+  const held = gain !== undefined && a.kind !== "loan" ? holdingReturn(a.purchasePrice, a.balance, a.purchaseDate) : undefined;
   const facts: [string, string][] = [
     ["Type", ACCOUNT_KIND_LABELS[a.kind]],
     ...(a.institution && a.institution !== "Saisie manuelle" ? [["Établissement", a.institution] as [string, string]] : []),
@@ -52,6 +54,14 @@ export function AccountSheet() {
         <div className="account-hero-value"><Amount value={a.balance} format={fmt.eurCents} /></div>
         {gain !== undefined && (
           <div><Delta abs={gain} pct={a.purchasePrice ? gain / a.purchasePrice : undefined} /> <span className="muted small">depuis l'achat</span></div>
+        )}
+        {held && (
+          <div className="muted small holding-return">
+            Détenu depuis {holdingDuration(held.months)}
+            {held.annualRate !== undefined && (
+              <>, soit <span className={`num delta ${held.annualRate > 0 ? "up" : held.annualRate < 0 ? "down" : ""}`}>{fmt.pct(held.annualRate)}/an</span> en moyenne</>
+            )}
+          </div>
         )}
         {a.metal && <div className="muted small">Valorisé au cours du jour</div>}
         {a.property?.autoValue && a.estimate && <div className="muted small">Estimé d'après les ventes réelles du quartier</div>}

@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-17 · Rendement par an depuis l'achat
+
+Ouvre un bien dont tu as saisi le prix et la date d'achat (montre, appartement, or…) : sous la plus-value, une ligne indique depuis combien de temps tu le détiens et son rendement moyen par an (par exemple « Détenu depuis 5 ans et 6 mois, soit +5,7 %/an en moyenne »). Sous un an de détention, seule la durée s'affiche.
+
 ## 2026-12-15 · Trier tes comptes
 
 Sous la recherche de l'onglet Comptes, choisis l'ordre d'affichage : « Habituel », « Montant » (les plus gros comptes en premier, et les catégories les plus lourdes en haut) ou « A → Z ». Ton choix est retenu sur l'appareil, et il marche aussi avec la recherche.
