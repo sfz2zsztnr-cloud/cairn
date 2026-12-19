@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { allocationByClass, change, changeByClass, filterHistory, monthlyChanges, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { allocationByClass, change, changeByClass, filterHistory, monthlyChanges, rangeExtremes, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
 import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
@@ -33,6 +33,7 @@ export function Dashboard() {
   const byClass = useMemo(() => allocationByClass(accounts), [accounts]);
   const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
   const ch = change(series);
+  const ext = useMemo(() => rangeExtremes(series), [series]);
   const breakdown = useMemo(() => changeByClass(series), [series]);
   const months = useMemo(() => monthlyChanges(data!.history, 6), [data]);
   const gain = unrealizedGain(accounts);
@@ -60,6 +61,24 @@ export function Dashboard() {
           <NetWorthChart history={series} />
         ) : (
           <div className="empty">La courbe apparaîtra après quelques jours de synchronisation.</div>
+        )}
+        {ext && (
+          <div className="range-stats" aria-label={`Extrêmes sur ${RANGE_LABEL[range]}`}>
+            <div className="range-stat">
+              <span className="range-stat-label">Plus haut</span>
+              <b className="num"><Amount value={ext.high.value} format={fmt.eur} /></b>
+              <span className="range-stat-sub">{fmt.date(ext.high.date)}</span>
+              <span className="range-stat-sub">
+                {ext.atHigh ? <span className="range-record">Record actuel</span> : <><span className="num">{fmt.pct(ext.fromHigh)}</span> depuis</>}
+              </span>
+            </div>
+            <div className="range-stat">
+              <span className="range-stat-label">Plus bas</span>
+              <b className="num"><Amount value={ext.low.value} format={fmt.eur} /></b>
+              <span className="range-stat-sub">{fmt.date(ext.low.date)}</span>
+              {ext.fromLow > 0 && <span className="range-stat-sub"><span className="num">{fmt.pct(ext.fromLow)}</span> depuis</span>}
+            </div>
+          </div>
         )}
         <div className="hero-sub">
           <span>Actifs bruts <b><Amount value={t.assets} format={fmt.eur} /></b></span>

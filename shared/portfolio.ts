@@ -302,3 +302,33 @@ export function holdingReturn(
   if (days < 365) return { months };
   return { months, annualRate: Math.pow(value / purchasePrice, 365.25 / days) - 1 };
 }
+
+export interface RangeExtremes {
+  high: { date: string; value: number };
+  low: { date: string; value: number };
+  /** Écart du dernier point au plus haut (≤ 0), en part du plus haut. */
+  fromHigh: number;
+  /** Écart du dernier point au plus bas (≥ 0), en part du plus bas. */
+  fromLow: number;
+  /** Vrai si le dernier point est le plus haut de la série. */
+  atHigh: boolean;
+}
+
+/**
+ * Plus haut et plus bas du patrimoine net sur une série, et l'écart du
+ * dernier point au plus haut. En cas d'égalité, la date la plus récente.
+ */
+export function rangeExtremes(history: Snapshot[]): RangeExtremes | null {
+  if (history.length < 2) return null;
+  let high = { date: history[0].date, value: netOf(history[0]) };
+  let low = { ...high };
+  for (const s of history.slice(1)) {
+    const v = netOf(s);
+    if (v >= high.value) high = { date: s.date, value: v };
+    if (v <= low.value) low = { date: s.date, value: v };
+  }
+  const last = netOf(history[history.length - 1]);
+  const fromHigh = high.value > 0 ? Math.min(0, (last - high.value) / high.value) : 0;
+  const fromLow = low.value > 0 ? Math.max(0, (last - low.value) / low.value) : 0;
+  return { high, low, fromHigh, fromLow, atHigh: last >= high.value };
+}

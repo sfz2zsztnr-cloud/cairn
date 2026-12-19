@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-19 · Plus haut et plus bas de la période
+
+Sous la courbe de la Synthèse, deux cases montrent le plus haut et le plus bas de ton patrimoine net sur la période choisie (1 mois, 6 mois, 1 an, tout), avec leur date et l'écart avec aujourd'hui (par exemple « −0,5 % depuis » le plus haut). Quand tu es au sommet, la case affiche « Record actuel ».
+
 ## 2026-12-17 · Rendement par an depuis l'achat
 
 Ouvre un bien dont tu as saisi le prix et la date d'achat (montre, appartement, or…) : sous la plus-value, une ligne indique depuis combien de temps tu le détiens et son rendement moyen par an (par exemple « Détenu depuis 5 ans et 6 mois, soit +5,7 %/an en moyenne »). Sous un an de détention, seule la durée s'affiche.
