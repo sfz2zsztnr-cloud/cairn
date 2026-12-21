@@ -101,15 +101,30 @@ export function unrealizedGain(accounts: Account[]): { gain: number; cost: numbe
   return { gain, cost };
 }
 
-export type Range = "1M" | "6M" | "1A" | "TOUT";
+/** Périodes de la courbe. « AN » = depuis le 1er janvier de l'année en cours. */
+export type Range = "1M" | "6M" | "AN" | "1A" | "TOUT";
 
 export function filterHistory(history: Snapshot[], range: Range, today = new Date()): Snapshot[] {
   if (range === "TOUT") return history;
+  if (range === "AN") return yearToDate(history, today);
   const months = range === "1M" ? 1 : range === "6M" ? 6 : 12;
   const from = new Date(today);
   from.setMonth(from.getMonth() - months);
   const iso = from.toISOString().slice(0, 10);
   return history.filter((s) => s.date >= iso);
+}
+
+/**
+ * Série depuis le 1er janvier : les points de l'année en cours, précédés du dernier point
+ * de l'année précédente (le patrimoine au 31 décembre) quand il existe, pour que la
+ * variation parte bien du début de l'année.
+ */
+export function yearToDate(history: Snapshot[], today = new Date()): Snapshot[] {
+  const start = `${today.getFullYear()}-01-01`;
+  const sorted = [...history].sort((a, b) => a.date.localeCompare(b.date));
+  const thisYear = sorted.filter((s) => s.date >= start);
+  const before = sorted.filter((s) => s.date < start).at(-1);
+  return before ? [before, ...thisYear] : thisYear;
 }
 
 /** Variation absolue et relative du patrimoine net entre le début et la fin d'une série. */

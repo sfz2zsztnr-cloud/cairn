@@ -11,8 +11,16 @@ import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
 
-const RANGES: Range[] = ["1M", "6M", "1A", "TOUT"];
-const RANGE_LABEL: Record<Range, string> = { "1M": "1 mois", "6M": "6 mois", "1A": "1 an", TOUT: "toute la période" };
+const RANGES: Range[] = ["1M", "6M", "AN", "1A", "TOUT"];
+/** Texte qui suit une variation : « +1 200 € (+2 %) sur 1 mois ». */
+const RANGE_TEXT: Record<Range, string> = {
+  "1M": "sur 1 mois",
+  "6M": "sur 6 mois",
+  AN: "depuis le 1er janvier",
+  "1A": "sur 1 an",
+  TOUT: "sur toute la période",
+};
+const rangeButton = (r: Range) => (r === "TOUT" ? "Tout" : r === "AN" ? String(new Date().getFullYear()) : r);
 
 export function Delta({ abs, pct }: { abs: number; pct?: number }) {
   const dir = abs > 0 ? "up" : abs < 0 ? "down" : "";
@@ -47,12 +55,12 @@ export function Dashboard() {
             <div className="hero-label">Patrimoine net</div>
             <div className="hero-value"><Amount value={t.net} format={fmt.eur} /></div>
             <Delta abs={ch.abs} pct={ch.pct} />
-            <span className="muted small"> sur {RANGE_LABEL[range]}</span>
+            <span className="muted small"> {RANGE_TEXT[range]}</span>
           </div>
           <div className="segmented" role="group" aria-label="Période">
             {RANGES.map((r) => (
-              <button key={r} aria-pressed={r === range} onClick={() => setRange(r)}>
-                {r === "TOUT" ? "Tout" : r}
+              <button key={r} aria-pressed={r === range} aria-label={r === "AN" ? "Depuis le 1er janvier" : undefined} onClick={() => setRange(r)}>
+                {rangeButton(r)}
               </button>
             ))}
           </div>
@@ -63,7 +71,7 @@ export function Dashboard() {
           <div className="empty">La courbe apparaîtra après quelques jours de synchronisation.</div>
         )}
         {ext && (
-          <div className="range-stats" aria-label={`Extrêmes sur ${RANGE_LABEL[range]}`}>
+          <div className="range-stats" aria-label={`Extrêmes ${RANGE_TEXT[range]}`}>
             <div className="range-stat">
               <span className="range-stat-label">Plus haut</span>
               <b className="num"><Amount value={ext.high.value} format={fmt.eur} /></b>
@@ -97,7 +105,7 @@ export function Dashboard() {
         <section className="card">
           <div className="card-head">
             <h2>D'où vient la variation</h2>
-            <span className="small muted">sur {RANGE_LABEL[range]}</span>
+            <span className="small muted">{RANGE_TEXT[range]}</span>
           </div>
           <ChangeBreakdown items={breakdown} />
         </section>

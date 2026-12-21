@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-21 · Ton bilan depuis le 1er janvier
+
+Sur la Synthèse, un nouveau bouton « 2026 » à côté de 1M, 6M, 1A et Tout montre l'évolution de ton patrimoine net depuis le 1er janvier : la courbe, la variation en euros et en %, le plus haut et le plus bas de l'année et « D'où vient la variation ». Pratique pour faire ton bilan de fin d'année (le bouton passera tout seul à 2027 en janvier).
+
 ## 2026-12-19 · Plus haut et plus bas de la période
 
 Sous la courbe de la Synthèse, deux cases montrent le plus haut et le plus bas de ton patrimoine net sur la période choisie (1 mois, 6 mois, 1 an, tout), avec leur date et l'écart avec aujourd'hui (par exemple « −0,5 % depuis » le plus haut). Quand tu es au sommet, la case affiche « Record actuel ».
