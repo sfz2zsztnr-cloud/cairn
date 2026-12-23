@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { ASSET_CLASSES, ASSET_CLASS_LABELS, type AssetClass } from "../../shared/types.ts";
 import { csvFileName, positionsCsv } from "../../shared/csv.ts";
-import { positionRows, unrealizedGain } from "../../shared/portfolio.ts";
+import { positionRows, summarizeRows } from "../../shared/portfolio.ts";
 import { saveTextFile } from "../download.ts";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
@@ -27,8 +27,8 @@ export function Investments() {
     });
   }, [data, sort, filter]);
 
-  const invested = rows.reduce((s, r) => s + r.value, 0);
-  const g = unrealizedGain(data!.accounts);
+  const sum = summarizeRows(rows);
+  const scope = filter === "all" ? "" : ` · ${ASSET_CLASS_LABELS[filter]}`;
   const held = new Set(data!.accounts.flatMap((a) => a.positions ?? []).map((p) => p.assetClass));
   const classes = ASSET_CLASSES.filter((c) => c !== "cash" && held.has(c));
 
@@ -41,9 +41,21 @@ export function Investments() {
   return (
     <>
       <div className="tiles">
-        <div className="card tile"><div className="label">Valeur des lignes</div><div className="value"><Amount value={invested} format={fmt.eur} /></div></div>
-        <div className="card tile"><div className="label">Prix de revient total</div><div className="value"><Amount value={g.cost} format={fmt.eur} /></div></div>
-        <div className="card tile"><div className="label">Plus-values latentes</div><div className="value"><Delta abs={g.gain} /></div>{g.cost ? <div className={`small num delta ${g.gain >= 0 ? "up" : "down"}`}>{fmt.pct(g.gain / g.cost)} sur le prix de revient</div> : null}</div>
+        <div className="card tile">
+          <div className="label">Valeur{scope || " des lignes"}</div>
+          <div className="value"><Amount value={sum.value} format={fmt.eur} /></div>
+          {filter !== "all" && <div className="small muted num">{fmt.share(sum.weight)} des placements</div>}
+        </div>
+        <div className="card tile">
+          <div className="label">Prix de revient</div>
+          <div className="value">{sum.gainPct !== undefined ? <Amount value={sum.cost} format={fmt.eur} /> : "–"}</div>
+          {sum.withoutCost > 0 && <div className="small muted">{sum.withoutCost} ligne{sum.withoutCost > 1 ? "s" : ""} sans PRU</div>}
+        </div>
+        <div className="card tile">
+          <div className="label">Plus-values latentes{scope}</div>
+          <div className="value">{sum.gainPct !== undefined ? <Delta abs={sum.gain} /> : "–"}</div>
+          {sum.gainPct !== undefined && <div className={`small num delta ${sum.gain >= 0 ? "up" : "down"}`}>{fmt.pct(sum.gainPct)} sur le prix de revient</div>}
+        </div>
       </div>
       <section className="card">
         <div className="card-head">

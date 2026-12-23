@@ -203,6 +203,34 @@ export function positionRows(accounts: Account[]): PositionRow[] {
   return rows;
 }
 
+export interface RowsSummary {
+  value: number;
+  /** Prix de revient et plus-value des seules lignes dont le PRU est connu. */
+  cost: number;
+  gain: number;
+  /** Plus-value relative au prix de revient, si au moins un PRU est connu. */
+  gainPct?: number;
+  /** Part de ces lignes dans l'ensemble des placements, entre 0 et 1. */
+  weight: number;
+  /** Nombre de lignes sans PRU, donc absentes du prix de revient et de la plus-value. */
+  withoutCost: number;
+}
+
+/** Totaux d'un ensemble de lignes (toutes, ou celles d'une classe d'actifs). */
+export function summarizeRows(rows: PositionRow[]): RowsSummary {
+  const sum = (pick: (r: PositionRow) => number | undefined) => rows.reduce((s, r) => s + (pick(r) ?? 0), 0);
+  const cost = sum((r) => r.cost);
+  const gain = sum((r) => r.gain);
+  return {
+    value: sum((r) => r.value),
+    cost,
+    gain,
+    gainPct: cost > 0 ? gain / cost : undefined,
+    weight: sum((r) => r.weight),
+    withoutCost: rows.filter((r) => r.cost === undefined).length,
+  };
+}
+
 export interface MonthChange {
   /** Mois au format AAAA-MM. */
   month: string;

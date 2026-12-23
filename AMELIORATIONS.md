@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-23 · Des totaux qui suivent le filtre dans Placements
+
+Dans Placements, touche « Bourse » ou « Crypto » : les trois cases du haut (valeur, prix de revient, plus-values latentes) affichent maintenant les totaux de cette catégorie, avec sa part dans tes placements. Avant, seule la valeur suivait le filtre. Le prix de revient et les plus-values ne comptent plus que tes lignes de placement : les montres, l'or et les biens immobiliers, qui y étaient mélangés, restent comptés dans les plus-values de la Synthèse.
+
 ## 2026-12-21 · Ton bilan depuis le 1er janvier
 
 Sur la Synthèse, un nouveau bouton « 2026 » à côté de 1M, 6M, 1A et Tout montre l'évolution de ton patrimoine net depuis le 1er janvier : la courbe, la variation en euros et en %, le plus haut et le plus bas de l'année et « D'où vient la variation ». Pratique pour faire ton bilan de fin d'année (le bouton passera tout seul à 2027 en janvier).
