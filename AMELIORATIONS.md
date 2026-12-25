@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-25 · Ta répartition par établissement
+
+Sur la Synthèse, la carte « Répartition » a un nouveau bouton « Établissement » : tu vois combien tu as dans chaque banque, courtier, assureur ou plateforme crypto, avec sa part et le nombre de comptes. L'immobilier, les objets, les métaux et les dettes n'y sont pas comptés. Pour un compte classé « Non précisé », ajoute son établissement avec « Modifier ».
+
 ## 2026-12-23 · Des totaux qui suivent le filtre dans Placements
 
 Dans Placements, touche « Bourse » ou « Crypto » : les trois cases du haut (valeur, prix de revient, plus-values latentes) affichent maintenant les totaux de cette catégorie, avec sa part dans tes placements. Avant, seule la valeur suivait le filtre. Le prix de revient et les plus-values ne comptent plus que tes lignes de placement : les montres, l'or et les biens immobiliers, qui y étaient mélangés, restent comptés dans les plus-values de la Synthèse.
