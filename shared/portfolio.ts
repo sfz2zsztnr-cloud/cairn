@@ -1,6 +1,7 @@
 import {
   ACCOUNT_KIND_LABELS,
   ASSET_CLASSES,
+  VALUABLE_KINDS,
   type Account,
   type AccountKind,
   type AssetClass,
@@ -203,6 +204,34 @@ export function positionRows(accounts: Account[]): PositionRow[] {
   return rows;
 }
 
+export interface RowsSummary {
+  value: number;
+  /** Prix de revient et plus-value des seules lignes dont le PRU est connu. */
+  cost: number;
+  gain: number;
+  /** Plus-value relative au prix de revient, si au moins un PRU est connu. */
+  gainPct?: number;
+  /** Part de ces lignes dans l'ensemble des placements, entre 0 et 1. */
+  weight: number;
+  /** Nombre de lignes sans PRU, donc absentes du prix de revient et de la plus-value. */
+  withoutCost: number;
+}
+
+/** Totaux d'un ensemble de lignes (toutes, ou celles d'une classe d'actifs). */
+export function summarizeRows(rows: PositionRow[]): RowsSummary {
+  const sum = (pick: (r: PositionRow) => number | undefined) => rows.reduce((s, r) => s + (pick(r) ?? 0), 0);
+  const cost = sum((r) => r.cost);
+  const gain = sum((r) => r.gain);
+  return {
+    value: sum((r) => r.value),
+    cost,
+    gain,
+    gainPct: cost > 0 ? gain / cost : undefined,
+    weight: sum((r) => r.weight),
+    withoutCost: rows.filter((r) => r.cost === undefined).length,
+  };
+}
+
 export interface MonthChange {
   /** Mois au format AAAA-MM. */
   month: string;
@@ -346,4 +375,42 @@ export function rangeExtremes(history: Snapshot[]): RangeExtremes | null {
   const fromHigh = high.value > 0 ? Math.min(0, (last - high.value) / high.value) : 0;
   const fromLow = low.value > 0 ? Math.max(0, (last - low.value) / low.value) : 0;
   return { high, low, fromHigh, fromLow, atHigh: last >= high.value };
+}
+
+export interface InstitutionShare {
+  /** Nom affiché ; absent si l'établissement n'est pas renseigné. */
+  name?: string;
+  value: number;
+  /** Nombre de comptes regroupés. */
+  accounts: number;
+  /** Part de l'ensemble des établissements au solde positif, entre 0 et 1. */
+  share: number;
+}
+
+/** Établissement attribué par le serveur aux comptes saisis à la main sans précision. */
+const UNNAMED_INSTITUTION = "Saisie manuelle";
+/** Biens détenus en direct (ni banque ni courtier) et dettes : hors répartition par établissement. */
+const NOT_HELD_AT_INSTITUTION: AccountKind[] = [...VALUABLE_KINDS, "precious_metal", "real_estate", "loan"];
+
+/**
+ * Regroupe les comptes par banque, courtier, assureur ou plateforme, du plus gros
+ * montant au plus petit. Les noms qui ne diffèrent que par les accents, les
+ * majuscules ou les espaces sont réunis ; les comptes sans établissement viennent en dernier.
+ */
+export function allocationByInstitution(accounts: Account[]): InstitutionShare[] {
+  const groups = new Map<string, InstitutionShare>();
+  for (const a of accounts) {
+    if (NOT_HELD_AT_INSTITUTION.includes(a.kind)) continue;
+    const label = a.institution.trim();
+    const name = label && label !== UNNAMED_INSTITUTION ? label : undefined;
+    const key = name ? normalizeSearch(name) : "";
+    const group = groups.get(key) ?? { name, value: 0, accounts: 0, share: 0 };
+    group.value += a.balance;
+    group.accounts += 1;
+    groups.set(key, group);
+  }
+  const out = [...groups.values()];
+  const total = out.reduce((s, g) => s + Math.max(0, g.value), 0);
+  for (const g of out) g.share = total > 0 ? Math.max(0, g.value) / total : 0;
+  return out.sort((a, b) => Number(!a.name) - Number(!b.name) || b.value - a.value);
 }
