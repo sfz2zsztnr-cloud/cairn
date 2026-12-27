@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { allocationByClass, change, changeByClass, filterHistory, monthlyChanges, rangeExtremes, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { allocationByClass, allocationByInstitution, change, changeByClass, filterHistory, monthlyChanges, rangeExtremes, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
 import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { ChangeBreakdown } from "../components/ChangeBreakdown.tsx";
 import { GoalCard } from "../components/GoalCard.tsx";
+import { InstitutionBreakdown } from "../components/InstitutionBreakdown.tsx";
 import { MonthlyChanges } from "../components/MonthlyChanges.tsx";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
@@ -39,6 +40,8 @@ export function Dashboard() {
   const accounts = data!.accounts;
   const t = totals(accounts);
   const byClass = useMemo(() => allocationByClass(accounts), [accounts]);
+  const byInstitution = useMemo(() => allocationByInstitution(accounts), [accounts]);
+  const [split, setSplit] = useState<"class" | "institution">("class");
   const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
   const ch = change(series);
   const ext = useMemo(() => rangeExtremes(series), [series]);
@@ -130,8 +133,18 @@ export function Dashboard() {
           {top.map((a) => <AccountRow key={a.id} account={a} total={t.assets} />)}
         </section>
         <section className="card">
-          <h2>Répartition</h2>
-          <AllocationDonut byClass={byClass} />
+          <div className="card-head">
+            <h2>Répartition</h2>
+            {byInstitution.length > 0 && (
+              <div className="segmented split-toggle" role="group" aria-label="Répartition par">
+                <button aria-pressed={split === "class"} onClick={() => setSplit("class")}>Type</button>
+                <button aria-pressed={split === "institution"} onClick={() => setSplit("institution")}>Établissement</button>
+              </div>
+            )}
+          </div>
+          {split === "institution" && byInstitution.length > 0
+            ? <InstitutionBreakdown items={byInstitution} />
+            : <AllocationDonut byClass={byClass} />}
         </section>
       </div>
     </div>
