@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-27 · Rechercher dans tes placements
+
+Dans Placements, un champ de recherche filtre tes lignes pendant que tu tapes : nom, ticker, ISIN, compte ou établissement (par exemple « world » ou « kraken »). Les trois cases du haut suivent la recherche : tape le nom d'un ETF détenu sur plusieurs comptes pour voir sa valeur totale, sa plus-value et son poids. La croix efface la recherche.
+
 ## 2026-12-25 · Ta répartition par établissement
 
 Sur la Synthèse, la carte « Répartition » a un nouveau bouton « Établissement » : tu vois combien tu as dans chaque banque, courtier, assureur ou plateforme crypto, avec sa part et le nombre de comptes. L'immobilier, les objets, les métaux et les dettes n'y sont pas comptés. Pour un compte classé « Non précisé », ajoute son établissement avec « Modifier ».

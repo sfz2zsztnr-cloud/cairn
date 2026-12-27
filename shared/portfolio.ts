@@ -282,15 +282,24 @@ export function normalizeSearch(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/** Vrai si le texte contient tous les mots cherchés (toujours vrai pour une recherche vide). */
+function matchesSearch(parts: (string | undefined)[], query: string): boolean {
+  const haystack = normalizeSearch(parts.filter(Boolean).join(" "));
+  return normalizeSearch(query).split(" ").every((w) => haystack.includes(w));
+}
+
+/** Filtre les lignes de placement par nom, ticker, ISIN, compte ou établissement. */
+export function searchRows(rows: PositionRow[], query: string): PositionRow[] {
+  return rows.filter((r) => matchesSearch([r.name, r.symbol, r.isin, r.account, r.institution], query));
+}
+
 /**
  * Filtre les comptes dont le nom, l'établissement, le type, la marque/le modèle, la note
  * ou une ligne (nom, ticker, ISIN) contiennent tous les mots cherchés, sans tenir compte des accents.
  */
 export function searchAccounts(accounts: Account[], query: string): Account[] {
-  const words = normalizeSearch(query).split(" ").filter(Boolean);
-  if (!words.length) return accounts;
-  return accounts.filter((a) => {
-    const haystack = normalizeSearch(
+  return accounts.filter((a) =>
+    matchesSearch(
       [
         a.name,
         a.institution,
@@ -300,10 +309,10 @@ export function searchAccounts(accounts: Account[], query: string): Account[] {
         a.details?.reference,
         a.note,
         ...(a.positions ?? []).flatMap((p) => [p.name, p.symbol, p.isin]),
-      ].filter(Boolean).join(" "),
-    );
-    return words.every((w) => haystack.includes(w));
-  });
+      ],
+      query,
+    ),
+  );
 }
 
 /** Ordre d'affichage des comptes : celui d'origine, du plus gros montant au plus petit, ou alphabétique. */

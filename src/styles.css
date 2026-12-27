@@ -526,3 +526,7 @@ td .delta { white-space: nowrap; }
 /* Tri dans l'onglet Comptes */
 .sort-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 2px 0; }
 .sort-bar .segmented button { min-height: 32px; }
+
+/* Recherche dans les placements */
+.holding-count { margin: 10px 0 0; }
+.search-box ~ .table-wrap { margin-top: 10px; }
