@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2026-12-29 · Ton patrimoine année par année
+
+Sur la Synthèse, la carte « Mois par mois » a un nouveau bouton « Année » : tu vois de combien ton patrimoine net a bougé chaque année, en euros et en %. Le bouton apparaît dès que ton suivi couvre deux années, donc en janvier 2027. Pour 2026, le calcul part du premier jour suivi, et la date est indiquée.
+
 ## 2026-12-27 · Rechercher dans tes placements
 
 Dans Placements, un champ de recherche filtre tes lignes pendant que tu tapes : nom, ticker, ISIN, compte ou établissement (par exemple « world » ou « kraken »). Les trois cases du haut suivent la recherche : tape le nom d'un ETF détenu sur plusieurs comptes pour voir sa valeur totale, sa plus-value et son poids. La croix efface la recherche.

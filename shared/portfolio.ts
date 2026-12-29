@@ -265,6 +265,46 @@ export function monthlyChanges(history: Snapshot[], count = 6, today = new Date(
   return out;
 }
 
+export interface YearChange {
+  /** Année au format AAAA. */
+  year: string;
+  /** Variation du patrimoine net sur l'année (dernier point de l'année − point de départ). */
+  abs: number;
+  /** Variation relative par rapport au patrimoine net de départ. */
+  pct: number;
+  /** Vrai pour l'année en cours (pas encore terminée). */
+  current: boolean;
+  /** Date du premier point suivi, quand rien n'existe avant cette année-là : l'année est incomplète. */
+  since?: string;
+}
+
+/**
+ * « Année par année » : variation du patrimoine net de chaque année civile, de la plus
+ * récente à la plus ancienne. Le départ est le dernier point avant le 1er janvier ; pour la
+ * première année suivie, c'est son premier point (et `since` le signale).
+ */
+export function yearlyChanges(history: Snapshot[], today = new Date()): YearChange[] {
+  const sorted = [...history].sort((a, b) => a.date.localeCompare(b.date));
+  const thisYear = today.toISOString().slice(0, 4);
+  const years = [...new Set(sorted.map((s) => s.date.slice(0, 4)))].reverse();
+  const out: YearChange[] = [];
+  for (const year of years) {
+    const inYear = sorted.filter((s) => s.date.slice(0, 4) === year);
+    const before = sorted.filter((s) => s.date.slice(0, 4) < year).at(-1);
+    if (!before && inYear.length < 2) continue;
+    const start = netOf(before ?? inYear[0]);
+    const end = netOf(inYear[inYear.length - 1]);
+    out.push({
+      year,
+      abs: end - start,
+      pct: start === 0 ? 0 : (end - start) / Math.abs(start),
+      current: year === thisYear,
+      ...(before ? {} : { since: inYear[0].date }),
+    });
+  }
+  return out;
+}
+
 /** Ajoute à chaque compte sa note éventuelle (les notes sont stockées à part des comptes synchronisés). */
 export function withNotes(accounts: Account[], notes: Record<string, string> | undefined): Account[] {
   if (!notes) return accounts;
