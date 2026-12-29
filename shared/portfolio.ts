@@ -1,6 +1,7 @@
 import {
   ACCOUNT_KIND_LABELS,
   ASSET_CLASSES,
+  VALUABLE_KINDS,
   type Account,
   type AccountKind,
   type AssetClass,
@@ -203,6 +204,34 @@ export function positionRows(accounts: Account[]): PositionRow[] {
   return rows;
 }
 
+export interface RowsSummary {
+  value: number;
+  /** Prix de revient et plus-value des seules lignes dont le PRU est connu. */
+  cost: number;
+  gain: number;
+  /** Plus-value relative au prix de revient, si au moins un PRU est connu. */
+  gainPct?: number;
+  /** Part de ces lignes dans l'ensemble des placements, entre 0 et 1. */
+  weight: number;
+  /** Nombre de lignes sans PRU, donc absentes du prix de revient et de la plus-value. */
+  withoutCost: number;
+}
+
+/** Totaux d'un ensemble de lignes (toutes, ou celles d'une classe d'actifs). */
+export function summarizeRows(rows: PositionRow[]): RowsSummary {
+  const sum = (pick: (r: PositionRow) => number | undefined) => rows.reduce((s, r) => s + (pick(r) ?? 0), 0);
+  const cost = sum((r) => r.cost);
+  const gain = sum((r) => r.gain);
+  return {
+    value: sum((r) => r.value),
+    cost,
+    gain,
+    gainPct: cost > 0 ? gain / cost : undefined,
+    weight: sum((r) => r.weight),
+    withoutCost: rows.filter((r) => r.cost === undefined).length,
+  };
+}
+
 export interface MonthChange {
   /** Mois au format AAAA-MM. */
   month: string;
@@ -236,6 +265,46 @@ export function monthlyChanges(history: Snapshot[], count = 6, today = new Date(
   return out;
 }
 
+export interface YearChange {
+  /** Année au format AAAA. */
+  year: string;
+  /** Variation du patrimoine net sur l'année (dernier point de l'année − point de départ). */
+  abs: number;
+  /** Variation relative par rapport au patrimoine net de départ. */
+  pct: number;
+  /** Vrai pour l'année en cours (pas encore terminée). */
+  current: boolean;
+  /** Date du premier point suivi, quand rien n'existe avant cette année-là : l'année est incomplète. */
+  since?: string;
+}
+
+/**
+ * « Année par année » : variation du patrimoine net de chaque année civile, de la plus
+ * récente à la plus ancienne. Le départ est le dernier point avant le 1er janvier ; pour la
+ * première année suivie, c'est son premier point (et `since` le signale).
+ */
+export function yearlyChanges(history: Snapshot[], today = new Date()): YearChange[] {
+  const sorted = [...history].sort((a, b) => a.date.localeCompare(b.date));
+  const thisYear = today.toISOString().slice(0, 4);
+  const years = [...new Set(sorted.map((s) => s.date.slice(0, 4)))].reverse();
+  const out: YearChange[] = [];
+  for (const year of years) {
+    const inYear = sorted.filter((s) => s.date.slice(0, 4) === year);
+    const before = sorted.filter((s) => s.date.slice(0, 4) < year).at(-1);
+    if (!before && inYear.length < 2) continue;
+    const start = netOf(before ?? inYear[0]);
+    const end = netOf(inYear[inYear.length - 1]);
+    out.push({
+      year,
+      abs: end - start,
+      pct: start === 0 ? 0 : (end - start) / Math.abs(start),
+      current: year === thisYear,
+      ...(before ? {} : { since: inYear[0].date }),
+    });
+  }
+  return out;
+}
+
 /** Ajoute à chaque compte sa note éventuelle (les notes sont stockées à part des comptes synchronisés). */
 export function withNotes(accounts: Account[], notes: Record<string, string> | undefined): Account[] {
   if (!notes) return accounts;
@@ -253,15 +322,24 @@ export function normalizeSearch(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/** Vrai si le texte contient tous les mots cherchés (toujours vrai pour une recherche vide). */
+function matchesSearch(parts: (string | undefined)[], query: string): boolean {
+  const haystack = normalizeSearch(parts.filter(Boolean).join(" "));
+  return normalizeSearch(query).split(" ").every((w) => haystack.includes(w));
+}
+
+/** Filtre les lignes de placement par nom, ticker, ISIN, compte ou établissement. */
+export function searchRows(rows: PositionRow[], query: string): PositionRow[] {
+  return rows.filter((r) => matchesSearch([r.name, r.symbol, r.isin, r.account, r.institution], query));
+}
+
 /**
  * Filtre les comptes dont le nom, l'établissement, le type, la marque/le modèle, la note
  * ou une ligne (nom, ticker, ISIN) contiennent tous les mots cherchés, sans tenir compte des accents.
  */
 export function searchAccounts(accounts: Account[], query: string): Account[] {
-  const words = normalizeSearch(query).split(" ").filter(Boolean);
-  if (!words.length) return accounts;
-  return accounts.filter((a) => {
-    const haystack = normalizeSearch(
+  return accounts.filter((a) =>
+    matchesSearch(
       [
         a.name,
         a.institution,
@@ -271,10 +349,10 @@ export function searchAccounts(accounts: Account[], query: string): Account[] {
         a.details?.reference,
         a.note,
         ...(a.positions ?? []).flatMap((p) => [p.name, p.symbol, p.isin]),
-      ].filter(Boolean).join(" "),
-    );
-    return words.every((w) => haystack.includes(w));
-  });
+      ],
+      query,
+    ),
+  );
 }
 
 /** Ordre d'affichage des comptes : celui d'origine, du plus gros montant au plus petit, ou alphabétique. */
@@ -346,4 +424,42 @@ export function rangeExtremes(history: Snapshot[]): RangeExtremes | null {
   const fromHigh = high.value > 0 ? Math.min(0, (last - high.value) / high.value) : 0;
   const fromLow = low.value > 0 ? Math.max(0, (last - low.value) / low.value) : 0;
   return { high, low, fromHigh, fromLow, atHigh: last >= high.value };
+}
+
+export interface InstitutionShare {
+  /** Nom affiché ; absent si l'établissement n'est pas renseigné. */
+  name?: string;
+  value: number;
+  /** Nombre de comptes regroupés. */
+  accounts: number;
+  /** Part de l'ensemble des établissements au solde positif, entre 0 et 1. */
+  share: number;
+}
+
+/** Établissement attribué par le serveur aux comptes saisis à la main sans précision. */
+const UNNAMED_INSTITUTION = "Saisie manuelle";
+/** Biens détenus en direct (ni banque ni courtier) et dettes : hors répartition par établissement. */
+const NOT_HELD_AT_INSTITUTION: AccountKind[] = [...VALUABLE_KINDS, "precious_metal", "real_estate", "loan"];
+
+/**
+ * Regroupe les comptes par banque, courtier, assureur ou plateforme, du plus gros
+ * montant au plus petit. Les noms qui ne diffèrent que par les accents, les
+ * majuscules ou les espaces sont réunis ; les comptes sans établissement viennent en dernier.
+ */
+export function allocationByInstitution(accounts: Account[]): InstitutionShare[] {
+  const groups = new Map<string, InstitutionShare>();
+  for (const a of accounts) {
+    if (NOT_HELD_AT_INSTITUTION.includes(a.kind)) continue;
+    const label = a.institution.trim();
+    const name = label && label !== UNNAMED_INSTITUTION ? label : undefined;
+    const key = name ? normalizeSearch(name) : "";
+    const group = groups.get(key) ?? { name, value: 0, accounts: 0, share: 0 };
+    group.value += a.balance;
+    group.accounts += 1;
+    groups.set(key, group);
+  }
+  const out = [...groups.values()];
+  const total = out.reduce((s, g) => s + Math.max(0, g.value), 0);
+  for (const g of out) g.share = total > 0 ? Math.max(0, g.value) / total : 0;
+  return out.sort((a, b) => Number(!a.name) - Number(!b.name) || b.value - a.value);
 }
