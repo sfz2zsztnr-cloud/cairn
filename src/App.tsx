@@ -6,6 +6,7 @@ import { Dashboard } from "./pages/Dashboard.tsx";
 import { Accounts } from "./pages/Accounts.tsx";
 import { Investments } from "./pages/Investments.tsx";
 import { Connections } from "./pages/Connections.tsx";
+import { Freshness } from "./components/Freshness.tsx";
 import { fmt } from "./format.ts";
 import type { ReactNode } from "react";
 import { useUi } from "./ui.tsx";
@@ -73,7 +74,10 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
     <>
       <div className="topbar">
         <div className="mobile-brand"><Logo size={22} /></div>
-        <h1>{title}</h1>
+        <div className="page-title">
+          <h1>{title}</h1>
+          {data && <Freshness syncedAt={data.syncedAt} syncing={syncing} />}
+        </div>
         {data && <span className="muted small hide-sm">Mis à jour {fmt.date(data.syncedAt)} à {new Date(data.syncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>}
         <button className="btn icon-btn" onClick={toggle} title={hidden ? "Afficher les montants" : "Masquer les montants"} aria-label={hidden ? "Afficher les montants" : "Masquer les montants"}>
           {hidden ? <Icon.eyeOff /> : <Icon.eye />}
