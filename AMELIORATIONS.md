@@ -2,6 +2,10 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2027-01-01 · La plus-value de chaque compte
+
+Ouvre ton PEA, ton compte-titres ou ton compte crypto : sous la valeur, tu vois maintenant la plus-value latente de ce compte, en euros et en %. Elle est calculée sur les lignes dont le PRU est connu ; s'il en manque, la fiche le signale. Pour les comptes synchronisés, l'onglet « Lignes » montre aussi la plus-value de chaque ligne.
+
 ## 2026-12-31 · Des chiffres toujours à jour
 
 Sur téléphone, une petite ligne sous le titre de chaque page indique l'âge des chiffres (« Mis à jour il y a 12 min »). Et quand tu reviens dans l'app après plus d'une heure, elle se met à jour toute seule, sans que tu aies à la fermer ou à toucher le bouton de synchronisation.

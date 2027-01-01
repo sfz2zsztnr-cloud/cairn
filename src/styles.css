@@ -264,6 +264,8 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
 .pos-row .title { font-weight: 500; }
 .pos-row .sub { font-size: 12px; color: var(--text-2); }
 .pos-row .right { text-align: right; }
+.pos-row .sub.delta.up { color: var(--good); }
+.pos-row .sub.delta.down { color: var(--bad); }
 .positions .form { margin-top: 12px; }
 .cash-row { display: flex; gap: 10px; align-items: end; margin-top: 12px; }
 .hits {

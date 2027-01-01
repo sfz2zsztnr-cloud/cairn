@@ -232,6 +232,15 @@ export function summarizeRows(rows: PositionRow[]): RowsSummary {
   };
 }
 
+/**
+ * Plus-value latente des lignes d'un compte (PEA, compte-titres, crypto…), hors liquidités.
+ * Absente si aucune ligne n'a de PRU : il n'y a alors rien à comparer.
+ */
+export function accountLinesGain(account: Account): (RowsSummary & { gainPct: number }) | undefined {
+  const sum = summarizeRows(positionRows([account]));
+  return sum.gainPct === undefined ? undefined : { ...sum, gainPct: sum.gainPct };
+}
+
 export interface MonthChange {
   /** Mois au format AAAA-MM. */
   month: string;
