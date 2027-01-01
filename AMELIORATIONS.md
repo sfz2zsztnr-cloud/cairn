@@ -2,6 +2,30 @@
 
 Une petite amélioration tous les deux jours. La plus récente en premier.
 
+## 2027-01-01 · La plus-value de chaque compte
+
+Ouvre ton PEA, ton compte-titres ou ton compte crypto : sous la valeur, tu vois maintenant la plus-value latente de ce compte, en euros et en %. Elle est calculée sur les lignes dont le PRU est connu ; s'il en manque, la fiche le signale. Pour les comptes synchronisés, l'onglet « Lignes » montre aussi la plus-value de chaque ligne.
+
+## 2026-12-31 · Des chiffres toujours à jour
+
+Sur téléphone, une petite ligne sous le titre de chaque page indique l'âge des chiffres (« Mis à jour il y a 12 min »). Et quand tu reviens dans l'app après plus d'une heure, elle se met à jour toute seule, sans que tu aies à la fermer ou à toucher le bouton de synchronisation.
+
+## 2026-12-29 · Ton patrimoine année par année
+
+Sur la Synthèse, la carte « Mois par mois » a un nouveau bouton « Année » : tu vois de combien ton patrimoine net a bougé chaque année, en euros et en %. Le bouton apparaît dès que ton suivi couvre deux années, donc en janvier 2027. Pour 2026, le calcul part du premier jour suivi, et la date est indiquée.
+
+## 2026-12-27 · Rechercher dans tes placements
+
+Dans Placements, un champ de recherche filtre tes lignes pendant que tu tapes : nom, ticker, ISIN, compte ou établissement (par exemple « world » ou « kraken »). Les trois cases du haut suivent la recherche : tape le nom d'un ETF détenu sur plusieurs comptes pour voir sa valeur totale, sa plus-value et son poids. La croix efface la recherche.
+
+## 2026-12-25 · Ta répartition par établissement
+
+Sur la Synthèse, la carte « Répartition » a un nouveau bouton « Établissement » : tu vois combien tu as dans chaque banque, courtier, assureur ou plateforme crypto, avec sa part et le nombre de comptes. L'immobilier, les objets, les métaux et les dettes n'y sont pas comptés. Pour un compte classé « Non précisé », ajoute son établissement avec « Modifier ».
+
+## 2026-12-23 · Des totaux qui suivent le filtre dans Placements
+
+Dans Placements, touche « Bourse » ou « Crypto » : les trois cases du haut (valeur, prix de revient, plus-values latentes) affichent maintenant les totaux de cette catégorie, avec sa part dans tes placements. Avant, seule la valeur suivait le filtre. Le prix de revient et les plus-values ne comptent plus que tes lignes de placement : les montres, l'or et les biens immobiliers, qui y étaient mélangés, restent comptés dans les plus-values de la Synthèse.
+
 ## 2026-12-21 · Ton bilan depuis le 1er janvier
 
 Sur la Synthèse, un nouveau bouton « 2026 » à côté de 1M, 6M, 1A et Tout montre l'évolution de ton patrimoine net depuis le 1er janvier : la courbe, la variation en euros et en %, le plus haut et le plus bas de l'année et « D'où vient la variation ». Pratique pour faire ton bilan de fin d'année (le bouton passera tout seul à 2027 en janvier).

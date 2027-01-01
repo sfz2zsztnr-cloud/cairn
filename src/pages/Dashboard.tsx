@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { allocationByClass, change, changeByClass, filterHistory, monthlyChanges, rangeExtremes, totals, unrealizedGain, type Range } from "../../shared/portfolio.ts";
+import { allocationByClass, allocationByInstitution, change, changeByClass, filterHistory, monthlyChanges, rangeExtremes, totals, unrealizedGain, yearlyChanges, type Range } from "../../shared/portfolio.ts";
 import { AllocationDonut } from "../components/AllocationDonut.tsx";
 import { NetWorthChart } from "../components/NetWorthChart.tsx";
 import { AccountRow } from "../components/AccountRow.tsx";
 import { ChangeBreakdown } from "../components/ChangeBreakdown.tsx";
 import { GoalCard } from "../components/GoalCard.tsx";
-import { MonthlyChanges } from "../components/MonthlyChanges.tsx";
+import { InstitutionBreakdown } from "../components/InstitutionBreakdown.tsx";
+import { MonthlyChanges, YearlyChanges } from "../components/PeriodChanges.tsx";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -39,11 +40,16 @@ export function Dashboard() {
   const accounts = data!.accounts;
   const t = totals(accounts);
   const byClass = useMemo(() => allocationByClass(accounts), [accounts]);
+  const byInstitution = useMemo(() => allocationByInstitution(accounts), [accounts]);
+  const [split, setSplit] = useState<"class" | "institution">("class");
   const series = useMemo(() => filterHistory(data!.history, range), [data, range]);
   const ch = change(series);
   const ext = useMemo(() => rangeExtremes(series), [series]);
   const breakdown = useMemo(() => changeByClass(series), [series]);
   const months = useMemo(() => monthlyChanges(data!.history, 6), [data]);
+  const years = useMemo(() => yearlyChanges(data!.history), [data]);
+  const [step, setStep] = useState<"month" | "year">("month");
+  const byYear = step === "year" && years.length > 1;
   const gain = unrealizedGain(accounts);
   const top = accounts.filter((a) => a.kind !== "loan").slice(0, 6);
 
@@ -114,10 +120,17 @@ export function Dashboard() {
       {months.length > 0 && (
         <section className="card">
           <div className="card-head">
-            <h2>Mois par mois</h2>
-            <span className="small muted">patrimoine net</span>
+            <h2>{byYear ? "Année par année" : "Mois par mois"}</h2>
+            {years.length > 1 ? (
+              <div className="segmented split-toggle" role="group" aria-label="Variation du patrimoine net par">
+                <button aria-pressed={!byYear} onClick={() => setStep("month")}>Mois</button>
+                <button aria-pressed={byYear} onClick={() => setStep("year")}>Année</button>
+              </div>
+            ) : (
+              <span className="small muted">patrimoine net</span>
+            )}
           </div>
-          <MonthlyChanges items={months} />
+          {byYear ? <YearlyChanges items={years} /> : <MonthlyChanges items={months} />}
         </section>
       )}
 
@@ -130,8 +143,18 @@ export function Dashboard() {
           {top.map((a) => <AccountRow key={a.id} account={a} total={t.assets} />)}
         </section>
         <section className="card">
-          <h2>Répartition</h2>
-          <AllocationDonut byClass={byClass} />
+          <div className="card-head">
+            <h2>Répartition</h2>
+            {byInstitution.length > 0 && (
+              <div className="segmented split-toggle" role="group" aria-label="Répartition par">
+                <button aria-pressed={split === "class"} onClick={() => setSplit("class")}>Type</button>
+                <button aria-pressed={split === "institution"} onClick={() => setSplit("institution")}>Établissement</button>
+              </div>
+            )}
+          </div>
+          {split === "institution" && byInstitution.length > 0
+            ? <InstitutionBreakdown items={byInstitution} />
+            : <AllocationDonut byClass={byClass} />}
         </section>
       </div>
     </div>

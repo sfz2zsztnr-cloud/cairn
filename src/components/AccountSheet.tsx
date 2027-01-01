@@ -3,7 +3,7 @@ import { ACCOUNT_KIND_LABELS, METALS, PROPERTY_TYPES, SECURITIES_KINDS, VALUABLE
 import { api } from "../api.ts";
 import { KIND_EMOJI } from "../assetKinds.ts";
 import { fmt, holdingDuration } from "../format.ts";
-import { holdingReturn } from "../../shared/portfolio.ts";
+import { accountLinesGain, holdingReturn } from "../../shared/portfolio.ts";
 import { Amount } from "../privacy.tsx";
 import { useUi } from "../ui.tsx";
 import { usePortfolio } from "../usePortfolio.tsx";
@@ -30,6 +30,7 @@ export function AccountSheet() {
   const id = a.id.replace(/^manual:/, "");
   const gain = a.purchasePrice !== undefined && !a.positions?.length ? a.balance - a.purchasePrice : undefined;
   const held = gain !== undefined && a.kind !== "loan" ? holdingReturn(a.purchasePrice, a.balance, a.purchaseDate) : undefined;
+  const lines = accountLinesGain(a);
   const facts: [string, string][] = [
     ["Type", ACCOUNT_KIND_LABELS[a.kind]],
     ...(a.institution && a.institution !== "Saisie manuelle" ? [["Établissement", a.institution] as [string, string]] : []),
@@ -54,6 +55,14 @@ export function AccountSheet() {
         <div className="account-hero-value"><Amount value={a.balance} format={fmt.eurCents} /></div>
         {gain !== undefined && (
           <div><Delta abs={gain} pct={a.purchasePrice ? gain / a.purchasePrice : undefined} /> <span className="muted small">depuis l'achat</span></div>
+        )}
+        {lines && (
+          <div>
+            <Delta abs={lines.gain} pct={lines.gainPct} /> <span className="muted small">de plus-value latente</span>
+            {lines.withoutCost > 0 && (
+              <div className="muted small">{lines.withoutCost} ligne{lines.withoutCost > 1 ? "s" : ""} sans PRU non comptée{lines.withoutCost > 1 ? "s" : ""}</div>
+            )}
+          </div>
         )}
         {held && (
           <div className="muted small holding-return">
@@ -116,12 +125,18 @@ export function AccountSheet() {
         <PositionsEditor account={a} onChange={() => refresh(true)} />
       ) : (
         <div className="positions">
-          {(a.positions ?? []).map((p) => (
+          {(a.positions ?? []).map((p) => {
+            const lineGain = p.unitCost !== undefined ? p.value - p.unitCost * p.quantity : undefined;
+            return (
             <div className="pos-row" key={p.symbol} style={{ gridTemplateColumns: "1fr auto" }}>
               <div><div className="title">{p.name}</div><div className="sub">{fmt.qty(p.quantity)} × {fmt.eurCents(p.unitPrice)}</div></div>
-              <div className="right title"><Amount value={p.value} format={fmt.eur} /></div>
+              <div className="right">
+                <div className="title"><Amount value={p.value} format={fmt.eur} /></div>
+                {lineGain !== undefined && <div className={`sub delta ${lineGain >= 0 ? "up" : "down"}`}><Amount value={lineGain} format={fmt.signedEur} /></div>}
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ))}
 

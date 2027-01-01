@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ACCOUNT_SORTS, assetClassOf, searchAccounts, sortAccounts, totals, type AccountSort } from "../../shared/portfolio.ts";
 import { accountsCsv, csvFileName } from "../../shared/csv.ts";
 import { AccountRow } from "../components/AccountRow.tsx";
+import { SearchBox } from "../components/SearchBox.tsx";
 import { saveTextFile } from "../download.ts";
 import { fmt } from "../format.ts";
 import { Amount } from "../privacy.tsx";
@@ -53,25 +54,7 @@ export function Accounts() {
 
   return (
     <div className="grid">
-      <div className="search-box" role="search">
-        <svg className="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
-        </svg>
-        <input
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder="Rechercher un compte ou un bien"
-          aria-label="Rechercher dans mes comptes"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-        />
-        {searching && (
-          <button className="search-clear" onClick={() => setQuery("")} aria-label="Effacer la recherche">×</button>
-        )}
-      </div>
+      <SearchBox value={query} onChange={setQuery} placeholder="Rechercher un compte ou un bien" label="Rechercher dans mes comptes" />
       <div className="sort-bar">
         <span className="muted small" id="sort-label">Trier</span>
         <div className="segmented" role="group" aria-labelledby="sort-label">
